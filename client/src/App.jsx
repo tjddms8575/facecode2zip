@@ -1,0 +1,30 @@
+import { Routes, Route } from "react-router-dom";
+import BottomNav from "./components/BottomNav.jsx";
+import Home from "./pages/Home.jsx";
+import ProductDetail from "./pages/ProductDetail.jsx";
+import InputForm from "./pages/InputForm.jsx";
+import Payment from "./pages/Payment.jsx";
+import PaymentSuccess from "./pages/PaymentSuccess.jsx";
+import PaymentFail from "./pages/PaymentFail.jsx";
+import Loading from "./pages/Loading.jsx";
+import Report from "./pages/Report.jsx";
+import MyPage from "./pages/MyPage.jsx";
+
+export default function App() {
+  return (
+    <div className="min-h-screen pb-20 max-w-md mx-auto relative">
+      <Routes>
+        <Route path="/" element={<Home />} />
+        <Route path="/products/:id" element={<ProductDetail />} />
+        <Route path="/products/:id/form" element={<InputForm />} />
+        <Route path="/payment/:orderId" element={<Payment />} />
+        <Route path="/payment/success" element={<PaymentSuccess />} />
+        <Route path="/payment/fail" element={<PaymentFail />} />
+        <Route path="/loading" element={<Loading />} />
+        <Route path="/report/:reportId" element={<Report />} />
+        <Route path="/mypage" element={<MyPage />} />
+      </Routes>
+      <BottomNav />
+    </div>
+  );
+}
