@@ -12,10 +12,11 @@ const YEARS = Array.from({ length: 100 }, (_, i) => 2006 - i);
 const MONTHS = Array.from({ length: 12 }, (_, i) => i + 1);
 const DAYS = Array.from({ length: 31 }, (_, i) => i + 1);
 const HOURS = Array.from({ length: 24 }, (_, i) => i); // 0~23시
+const MINUTES = [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55];
 
 export default function DailyFortune({ onScrollToProducts }) {
   const [open, setOpen] = useState(false);
-  const [form, setForm] = useState({ name: "", year: "", month: "", day: "", hour: "", gender: "" });
+  const [form, setForm] = useState({ name: "", year: "", month: "", day: "", hour: "", minute: "", gender: "" });
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState(null);
   const [error, setError] = useState("");
@@ -62,7 +63,7 @@ export default function DailyFortune({ onScrollToProducts }) {
         body: JSON.stringify({
           name: form.name.trim(),
           birthDate,
-          birthTime: form.hour !== "" ? `${String(form.hour).padStart(2, "0")}:00` : null,
+          birthTime: form.hour !== "" ? `${String(form.hour).padStart(2, "0")}:${String(form.minute || 0).padStart(2, "0")}` : null,
           gender: form.gender,
         }),
       });
@@ -167,19 +168,35 @@ export default function DailyFortune({ onScrollToProducts }) {
               {/* 출생시간 (선택) */}
               <div>
                 <label className="block text-xs text-gray-400 mb-1">출생시간 <span className="text-gray-600">(선택 — 모르면 건너뛰기)</span></label>
-                <select
-                  name="hour"
-                  value={form.hour}
-                  onChange={handleChange}
-                  className="w-full bg-gray-800/60 border border-white/10 rounded-lg px-2 py-2 text-sm text-white focus:outline-none focus:border-yellow-400/50"
-                >
-                  <option value="">모름</option>
-                  {HOURS.map((h) => (
-                    <option key={h} value={h}>
-                      {String(h).padStart(2, "0")}시 ({h < 12 ? "오전" : "오후"} {h === 0 ? 12 : h > 12 ? h - 12 : h}시)
-                    </option>
-                  ))}
-                </select>
+                <div className="flex gap-2">
+                  <select
+                    name="hour"
+                    value={form.hour}
+                    onChange={handleChange}
+                    className="flex-1 bg-gray-800/60 border border-white/10 rounded-lg px-2 py-2 text-sm text-white focus:outline-none focus:border-yellow-400/50"
+                  >
+                    <option value="">시 모름</option>
+                    {HOURS.map((h) => (
+                      <option key={h} value={h}>
+                        {String(h).padStart(2, "0")}시
+                      </option>
+                    ))}
+                  </select>
+                  <select
+                    name="minute"
+                    value={form.minute}
+                    onChange={handleChange}
+                    disabled={form.hour === ""}
+                    className="w-24 bg-gray-800/60 border border-white/10 rounded-lg px-2 py-2 text-sm text-white focus:outline-none focus:border-yellow-400/50 disabled:opacity-40"
+                  >
+                    <option value="">분</option>
+                    {MINUTES.map((m) => (
+                      <option key={m} value={m}>
+                        {String(m).padStart(2, "0")}분
+                      </option>
+                    ))}
+                  </select>
+                </div>
               </div>
 
               {/* 성별 */}
@@ -254,7 +271,7 @@ export default function DailyFortune({ onScrollToProducts }) {
             더 자세한 운세 보기 →
           </button>
           <button
-            onClick={() => { setResult(null); setOpen(true); setForm({ name: "", year: "", month: "", day: "", hour: "", gender: "" }); }}
+            onClick={() => { setResult(null); setOpen(true); setForm({ name: "", year: "", month: "", day: "", hour: "", minute: "", gender: "" }); }}
             className="mt-2 w-full py-2 text-xs text-gray-500"
           >
             다시 보기
