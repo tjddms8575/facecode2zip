@@ -2,12 +2,21 @@ import { Router } from "express";
 import Anthropic from "@anthropic-ai/sdk";
 import { calculateSaju } from "../data/sajuCalculator.js";
 import { formatSajuSummary } from "../data/formatSaju.js";
-import { hashUserInput, checkAndIncrement, rollback } from "../data/fortuneLimitStore.js";
+import { hashUserInput, checkAndIncrement, rollback, getRemainingBySignals } from "../data/fortuneLimitStore.js";
 
 const router = Router();
 const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
 
 const DAILY_LIMIT = 1;
+
+// GET /api/free-fortune/remaining
+// 오늘 남은 무료 운세 횟수를 반환합니다.
+router.get("/remaining", (req, res) => {
+  const ip = req.ip || "unknown";
+  const fingerprint = req.headers["x-fortune-id"] || "";
+  const remaining = getRemainingBySignals(fingerprint, ip, DAILY_LIMIT);
+  res.json({ remaining, limit: DAILY_LIMIT });
+});
 
 // POST /api/free-fortune
 // body: { name, birthDate, birthTime?, gender }

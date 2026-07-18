@@ -123,3 +123,29 @@ export function getCount(inputHash) {
   const todayStr = getTodayDateStr();
   return store[`ih:${inputHash}:${todayStr}`] || 0;
 }
+
+/**
+ * fingerprint 또는 IP 기준으로 오늘 남은 횟수를 반환합니다.
+ * @param {string} fingerprint - 브라우저 localStorage UUID
+ * @param {string} ip          - 요청 IP
+ * @param {number} limit       - 하루 최대 횟수
+ * @returns {number} 남은 횟수
+ */
+export function getRemainingBySignals(fingerprint, ip, limit) {
+  const store = loadStore();
+  purgeOldEntries(store);
+  const todayStr = getTodayDateStr();
+
+  const signals = [
+    ...(fingerprint && fingerprint.length > 8 ? [`fp:${fingerprint}:${todayStr}`] : []),
+    `ip:${ip}:${todayStr}`,
+  ];
+
+  let minRemaining = limit;
+  for (const key of signals) {
+    const used = store[key] || 0;
+    const remaining = Math.max(0, limit - used);
+    if (remaining < minRemaining) minRemaining = remaining;
+  }
+  return minRemaining;
+}
