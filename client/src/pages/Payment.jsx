@@ -24,7 +24,7 @@ export default function Payment() {
       .then((res) => res.json())
       .then((data) => {
         if (data.error) throw new Error(data.error);
-        setOrderInfo({ orderName: data.orderName, amount: data.amount });
+        setOrderInfo({ orderName: data.orderName, amount: data.amount, thumbnail: data.thumbnail || null });
       })
       .catch((err) => setError(err.message));
   }, [orderId, orderInfo]);
@@ -102,8 +102,25 @@ export default function Payment() {
 
   return (
     <div className="px-4 pt-6">
-      <h1 className="text-lg font-bold mb-1">결제하기</h1>
-      <p className="text-sm text-gray-400 mb-6">{orderInfo.orderName}</p>
+      {orderInfo.thumbnail ? (
+        <div className="flex items-center gap-3 mb-5">
+          <img
+            src={orderInfo.thumbnail}
+            alt={orderInfo.orderName}
+            className="w-14 h-14 rounded-xl object-cover border border-white/10 shrink-0"
+            onError={(e) => { e.currentTarget.style.display = "none"; }}
+          />
+          <div>
+            <h1 className="text-lg font-bold leading-tight">결제하기</h1>
+            <p className="text-sm text-gray-400">{orderInfo.orderName}</p>
+          </div>
+        </div>
+      ) : (
+        <>
+          <h1 className="text-lg font-bold mb-1">결제하기</h1>
+          <p className="text-sm text-gray-400 mb-6">{orderInfo.orderName}</p>
+        </>
+      )}
 
       <div id="payment-method" className="mb-4" />
       <div id="agreement" className="mb-6" />

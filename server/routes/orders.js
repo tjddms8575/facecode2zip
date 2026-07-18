@@ -78,7 +78,8 @@ router.get("/:orderId", (req, res) => {
     orderId: order.id,
     orderName: order.product.title,
     amount: order.amount,
-    status: order.status
+    status: order.status,
+    thumbnail: order.product.thumbnail || null
   });
 });
 

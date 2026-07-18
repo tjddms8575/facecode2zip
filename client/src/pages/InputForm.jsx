@@ -63,7 +63,7 @@ export default function InputForm() {
       const order = await res.json();
 
       navigate(`/payment/${order.orderId}`, {
-        state: { orderName: order.orderName, amount: order.amount }
+        state: { orderName: order.orderName, amount: order.amount, thumbnail: product.thumbnail || null }
       });
     } catch (err) {
       setError(err.message || "요청 중 오류가 발생했어요. 잠시 후 다시 시도해주세요.");
@@ -86,8 +86,28 @@ export default function InputForm() {
   return (
     <div className="px-4 pt-6">
       <Link to={`/products/${id}`} className="text-gray-400 text-sm">← 뒤로</Link>
-      <h1 className="text-lg font-bold mt-3">{product.title}</h1>
-      <p className="text-sm text-gray-400 mb-6">{product.subtitle}</p>
+
+      {product.thumbnail && (
+        <div className="mt-4 mb-3 flex items-center gap-3">
+          <img
+            src={product.thumbnail}
+            alt={product.title}
+            className="w-14 h-14 rounded-xl object-cover border border-white/10 shrink-0"
+            onError={(e) => { e.currentTarget.style.display = "none"; }}
+          />
+          <div>
+            <h1 className="text-lg font-bold leading-tight">{product.title}</h1>
+            <p className="text-sm text-gray-400">{product.subtitle}</p>
+          </div>
+        </div>
+      )}
+
+      {!product.thumbnail && (
+        <>
+          <h1 className="text-lg font-bold mt-3">{product.title}</h1>
+          <p className="text-sm text-gray-400 mb-6">{product.subtitle}</p>
+        </>
+      )}
 
       <form onSubmit={handleSubmit} className="space-y-5">
         {product.requiresPhoto && (
