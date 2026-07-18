@@ -22,16 +22,15 @@ export default function DailyFortune({ onScrollToProducts }) {
   const [remaining, setRemaining] = useState(null);
   const resultRef = useRef(null);
 
-  // 패널이 열릴 때 남은 횟수 조회
+  // 마운트 시 남은 횟수 조회
   useEffect(() => {
-    if (!open) return;
     fetch("/api/free-fortune/remaining", {
       headers: { "X-Fortune-ID": getFortuneId() },
     })
       .then((r) => r.json())
       .then((data) => setRemaining(data.remaining))
       .catch(() => {});
-  }, [open]);
+  }, []);
 
   function handleChange(e) {
     setForm((f) => ({ ...f, [e.target.name]: e.target.value }));
@@ -95,7 +94,13 @@ export default function DailyFortune({ onScrollToProducts }) {
           <span className="text-2xl">🔮</span>
           <div>
             <p className="text-sm font-bold text-yellow-300">신년운세</p>
-            <p className="text-xs text-gray-400">이름·생년월일만 입력하면 무료로 바로 확인</p>
+            {remaining === null ? (
+              <p className="text-xs text-gray-400">이름·생년월일만 입력하면 무료로 바로 확인</p>
+            ) : remaining === 0 ? (
+              <p className="text-xs text-gray-400">오늘 이미 확인하셨어요 · 내일 다시</p>
+            ) : (
+              <p className="text-xs text-yellow-400/80">오늘 {remaining}회 남음</p>
+            )}
           </div>
         </div>
         <span className="text-gray-400 text-lg">{open ? "▲" : "▼"}</span>
