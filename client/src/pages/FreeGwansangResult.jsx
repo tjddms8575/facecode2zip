@@ -1,0 +1,87 @@
+import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
+
+const SECTION_CONFIG = [
+  { key: "재물운 키워드", icon: "💰", color: "from-yellow-900/30 to-amber-900/20", border: "border-yellow-400/20" },
+  { key: "돈이 들어오는 시기", icon: "📈", color: "from-emerald-900/30 to-teal-900/20", border: "border-emerald-400/20" },
+  { key: "조심해야 할 지출 패턴", icon: "⚠️", color: "from-orange-900/30 to-red-900/20", border: "border-orange-400/20" },
+  { key: "종합 재물운 평가", icon: "✨", color: "from-purple-900/30 to-indigo-900/20", border: "border-purple-400/20" },
+];
+
+export default function FreeGwansangResult() {
+  const navigate = useNavigate();
+  const [sections, setSections] = useState(null);
+
+  useEffect(() => {
+    const raw = sessionStorage.getItem("gwansangResult");
+    if (!raw) {
+      navigate("/free-gwansang", { replace: true });
+      return;
+    }
+    try {
+      setSections(JSON.parse(raw));
+    } catch {
+      navigate("/free-gwansang", { replace: true });
+    }
+  }, [navigate]);
+
+  if (!sections) return null;
+
+  return (
+    <div className="pb-28 relative">
+      {/* 상단 배너 */}
+      <div className="bg-gradient-to-br from-yellow-900/40 via-purple-900/30 to-gray-900 px-5 pt-12 pb-6 text-center">
+        <span className="text-4xl block mb-3">🔮</span>
+        <h1 className="text-xl font-bold text-white mb-1">관상 재물운 분석 결과</h1>
+        <p className="text-xs text-gray-400">AI가 분석한 나의 재물운</p>
+      </div>
+
+      <div className="px-5 pt-6 flex flex-col gap-4">
+        {SECTION_CONFIG.map(({ key, icon, color, border }) => {
+          const text = sections[key];
+          if (!text) return null;
+          return (
+            <div
+              key={key}
+              className={`bg-gradient-to-br ${color} border ${border} rounded-2xl px-4 py-4`}
+            >
+              <div className="flex items-center gap-2 mb-2">
+                <span className="text-lg">{icon}</span>
+                <p className="text-sm font-semibold text-white">{key}</p>
+              </div>
+              <p className="text-xs text-gray-300 leading-relaxed whitespace-pre-line">{text}</p>
+            </div>
+          );
+        })}
+
+        {/* 구분선 */}
+        <div className="border-t border-white/10 my-2" />
+
+        {/* 유료 CTA */}
+        <div className="bg-gradient-to-br from-yellow-500/10 to-amber-500/5 border border-yellow-400/30 rounded-2xl px-4 py-5">
+          <p className="text-xs text-yellow-400 font-semibold mb-1">💎 더 깊은 분석을 원하신다면</p>
+          <h3 className="text-base font-bold text-white mb-1">관상 재물운 전문 리포트</h3>
+          <p className="text-xs text-gray-400 mb-4 leading-relaxed">
+            사주까지 결합한 심층 재물운 분석으로<br />
+            올해 돈이 들어올 정확한 시기와 투자 전략을 알아보세요.
+          </p>
+          <button
+            onClick={() => navigate("/products/combo-wealth")}
+            className="w-full py-3 rounded-xl bg-gradient-to-r from-yellow-500 to-amber-500 text-gray-900 font-bold text-sm shadow-lg shadow-yellow-500/20"
+          >
+            관상 재물운 전문 리포트 보기 →
+          </button>
+          <p className="text-center text-xs text-gray-500 mt-2">₩9,900 · 즉시 분석</p>
+        </div>
+
+        {/* 홈으로 */}
+        <button
+          onClick={() => navigate("/")}
+          className="w-full py-3 rounded-xl border border-white/10 text-gray-400 text-sm"
+        >
+          홈으로 돌아가기
+        </button>
+      </div>
+    </div>
+  );
+}

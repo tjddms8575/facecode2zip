@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 const BENEFITS = [
@@ -8,10 +9,82 @@ const BENEFITS = [
 
 export default function FreeGwansang() {
   const navigate = useNavigate();
+  const [state, setState] = useState("loading"); // loading | landing | upload | used
 
+  useEffect(() => {
+    const signedUp = localStorage.getItem("gwansangSignedUp");
+    const used = localStorage.getItem("gwansangFreeUsed");
+
+    if (used) {
+      setState("used");
+    } else if (signedUp) {
+      // 이미 가입했으면 바로 업로드 페이지로
+      navigate("/free-gwansang/upload", { replace: true });
+    } else {
+      setState("landing");
+    }
+  }, [navigate]);
+
+  if (state === "loading") return null;
+
+  // 이미 사용한 경우
+  if (state === "used") {
+    return (
+      <div className="pb-24 relative min-h-screen">
+        <button
+          onClick={() => navigate(-1)}
+          className="absolute top-4 left-4 flex items-center gap-1 text-sm text-gray-300 bg-black/40 px-3 py-1 rounded-full"
+        >
+          ← 뒤로
+        </button>
+        <div className="px-5 pt-20 flex flex-col items-center text-center">
+          <span className="text-5xl block mb-4">🔮</span>
+          <h1 className="text-xl font-bold text-white mb-2">무료 분석을 이미 받으셨어요</h1>
+          <p className="text-sm text-gray-400 leading-relaxed mb-8">
+            무료 관상 재물운 분석은 1회만 제공됩니다.<br />
+            더 깊은 분석을 원하신다면 전문 리포트를 확인해보세요.
+          </p>
+
+          <div className="w-full bg-gradient-to-br from-yellow-500/10 to-amber-500/5 border border-yellow-400/30 rounded-2xl px-4 py-5 mb-4">
+            <p className="text-xs text-yellow-400 font-semibold mb-1">💎 심층 분석 리포트</p>
+            <h3 className="text-base font-bold text-white mb-1">관상 재물운 전문 리포트</h3>
+            <p className="text-xs text-gray-400 mb-4 leading-relaxed">
+              사주까지 결합한 심층 재물운 분석으로<br />
+              올해 돈이 들어올 정확한 시기를 알아보세요.
+            </p>
+            <button
+              onClick={() => navigate("/products/combo-wealth")}
+              className="w-full py-3 rounded-xl bg-gradient-to-r from-yellow-500 to-amber-500 text-gray-900 font-bold text-sm"
+            >
+              관상 재물운 전문 리포트 보기 →
+            </button>
+            <p className="text-center text-xs text-gray-500 mt-2">₩9,900 · 즉시 분석</p>
+          </div>
+
+          {sessionStorage.getItem("gwansangResult") && (
+            <button
+              onClick={() => navigate("/free-gwansang/result")}
+              className="w-full py-3 rounded-xl border border-white/20 text-gray-300 text-sm mb-4"
+            >
+              내 분석 결과 다시 보기
+            </button>
+          )}
+
+          <button
+            onClick={() => navigate("/")}
+            className="w-full py-3 rounded-xl border border-white/10 text-gray-500 text-sm"
+          >
+            홈으로 돌아가기
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  // 랜딩 페이지 (미가입)
   return (
     <div className="pb-24 relative">
-      {/* 헤더 */}
+      {/* 헤더 이미지 */}
       <div className="w-full">
         <img
           src="/hero.png"
@@ -32,7 +105,9 @@ export default function FreeGwansang() {
       <div className="px-5 pt-6">
         {/* 타이틀 */}
         <div className="flex items-center gap-2 mb-1">
-          <span className="text-xs bg-yellow-400/20 text-yellow-300 border border-yellow-400/30 px-2 py-0.5 rounded-full">신규회원 무료</span>
+          <span className="text-xs bg-yellow-400/20 text-yellow-300 border border-yellow-400/30 px-2 py-0.5 rounded-full">
+            신규회원 무료
+          </span>
         </div>
         <h1 className="text-xl font-bold text-white mb-2">관상으로 나의 재물운</h1>
         <p className="text-sm text-gray-400 leading-relaxed mb-6">
@@ -66,7 +141,7 @@ export default function FreeGwansang() {
 
         {/* CTA */}
         <button
-          onClick={() => navigate("/signup")}
+          onClick={() => navigate("/signup?from=gwansang")}
           className="w-full py-4 rounded-2xl bg-gradient-to-r from-yellow-500 to-amber-500 text-gray-900 font-bold text-base shadow-lg shadow-yellow-500/20"
         >
           신규회원 가입하고 무료로 보기 →
