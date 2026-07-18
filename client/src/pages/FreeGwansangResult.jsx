@@ -1,10 +1,12 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import CuriosityGap from "../components/result/CuriosityGap.jsx";
 import SocialProof from "../components/result/SocialProof.jsx";
 import PricingTable from "../components/result/PricingTable.jsx";
 import StickyCTA from "../components/result/StickyCTA.jsx";
 import FAQ from "../components/result/FAQ.jsx";
+import ExitIntentModal from "../components/result/ExitIntentModal.jsx";
+import useExitIntent from "../hooks/useExitIntent.js";
 
 const SECTION_CONFIG = [
   { key: "재물운 키워드", icon: "💰", color: "from-yellow-900/30 to-amber-900/20", border: "border-yellow-400/20" },
@@ -19,6 +21,10 @@ export default function FreeGwansangResult() {
   const [copied, setCopied] = useState(false);
   const [inviteeCoupon, setInviteeCoupon] = useState(null);
   const [sharerCoupon, setSharerCoupon] = useState(null);
+  const [showExitModal, setShowExitModal] = useState(false);
+
+  const handleExitIntent = useCallback(() => setShowExitModal(true), []);
+  useExitIntent(handleExitIntent);
 
   useEffect(() => {
     const raw = sessionStorage.getItem("gwansangResult");
@@ -189,6 +195,14 @@ export default function FreeGwansangResult() {
 
       {/* ── 고정 하단 CTA (StickyCTA) ── */}
       <StickyCTA onBuy={handleBuy} />
+
+      {/* ── 이탈 시도 감지 팝업 ── */}
+      {showExitModal && (
+        <ExitIntentModal
+          onBuy={() => { setShowExitModal(false); handleBuy(); }}
+          onClose={() => setShowExitModal(false)}
+        />
+      )}
     </div>
   );
 }
