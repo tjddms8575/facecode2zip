@@ -89,11 +89,11 @@ export default function Home() {
       {/* ── 헤드카피 + 단일 CTA ── */}
       <div className="px-5 pt-6 pb-2 text-center">
         <h1 className="text-xl font-extrabold text-white leading-snug">
-          사진 한 장으로<br />
-          <span className="text-yellow-400">나의 재물운</span>을 분석해드려요
+          페이스코드가 얼굴에서<br />
+          <span className="text-yellow-400">재물과 운세의 신호</span>를 읽어드립니다
         </h1>
         <p className="text-xs text-gray-400 mt-2">
-          AI가 얼굴에서 재물·운세의 신호를 읽어드립니다
+          사진 한 장으로 나의 재물운을 분석해보세요
         </p>
 
         {/* 단 하나의 CTA */}
