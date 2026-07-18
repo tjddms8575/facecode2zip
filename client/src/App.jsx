@@ -1,6 +1,7 @@
 import { Routes, Route } from "react-router-dom";
 import BottomNav from "./components/BottomNav.jsx";
 import Home from "./pages/Home.jsx";
+import ShopPage from "./pages/ShopPage.jsx";
 import ProductDetail from "./pages/ProductDetail.jsx";
 import InputForm from "./pages/InputForm.jsx";
 import Payment from "./pages/Payment.jsx";
@@ -19,6 +20,7 @@ export default function App() {
     <div className="min-h-screen pb-20 max-w-md mx-auto relative">
       <Routes>
         <Route path="/" element={<Home />} />
+        <Route path="/shop" element={<ShopPage />} />
         <Route path="/products/:id" element={<ProductDetail />} />
         <Route path="/products/:id/form" element={<InputForm />} />
         <Route path="/payment/:orderId" element={<Payment />} />

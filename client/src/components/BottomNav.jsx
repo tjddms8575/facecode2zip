@@ -49,6 +49,7 @@ export default function BottomNav() {
   }
 
   const isHome = location.pathname === "/";
+  const isShop = location.pathname === "/shop";
   const isMyPage = location.pathname === "/mypage";
 
   return (
@@ -65,20 +66,13 @@ export default function BottomNav() {
         </Link>
 
         {/* 상품 */}
-        <button
-          onClick={() => {
-            if (location.pathname !== "/") {
-              navigate("/");
-              setTimeout(() => window.scrollTo({ top: 0, behavior: "smooth" }), 150);
-            } else {
-              window.scrollTo({ top: 0, behavior: "smooth" });
-            }
-          }}
-          className={`flex flex-col items-center gap-1 px-3 py-1 text-xs ${isHome ? "text-gray-400" : "text-gray-400"}`}
+        <Link
+          to="/shop"
+          className={`flex flex-col items-center gap-1 px-3 py-1 text-xs ${isShop ? "text-yellow-400" : "text-gray-400"}`}
         >
-          <IconShop active={false} />
+          <IconShop active={isShop} />
           상품
-        </button>
+        </Link>
 
         {/* MY */}
         <Link
