@@ -6,6 +6,27 @@ import { formatSajuSummary } from "../data/formatSaju.js";
 const router = Router();
 const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
 
+// IP+날짜 기반 요청 카운터 (인메모리)
+const DAILY_LIMIT = 1;
+const requestCounts = new Map(); // key: "IP:YYYY-MM-DD" -> count
+
+function getTodayKey(ip) {
+  const today = new Date();
+  const dateStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+  return `${ip}:${dateStr}`;
+}
+
+// 자정이 지나면 이전 날짜 항목이 자연스럽게 사용되지 않으므로 주기적 정리
+setInterval(() => {
+  const today = new Date();
+  const dateStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+  for (const key of requestCounts.keys()) {
+    if (!key.endsWith(`:${dateStr}`)) {
+      requestCounts.delete(key);
+    }
+  }
+}, 60 * 60 * 1000); // 1시간마다 정리
+
 // POST /api/free-fortune
 // body: { name, birthDate, birthTime?, gender }
 // 결제 없이 오늘의 운세(4섹션)를 생성해 반환합니다.
@@ -16,6 +37,16 @@ router.post("/", async (req, res) => {
     if (!name || !birthDate || !gender) {
       return res.status(400).json({ error: "이름, 생년월일, 성별이 필요합니다." });
     }
+
+    // IP 기반 하루 제한 체크 (동시 요청 경쟁 방지: 선점 후 실패 시 롤백)
+    const ip = req.ip || "unknown";
+    const rateLimitKey = getTodayKey(ip);
+    const count = requestCounts.get(rateLimitKey) || 0;
+    if (count >= DAILY_LIMIT) {
+      return res.status(429).json({ error: "오늘 이미 확인하셨어요. 내일 다시 시도해 주세요." });
+    }
+    // 슬롯을 미리 선점하여 동시 요청이 제한을 우회하지 못하게 함
+    requestCounts.set(rateLimitKey, count + 1);
 
     // 사주 계산
     const sajuData = calculateSaju({ birthDate, birthTime: birthTime || null, gender });
@@ -81,6 +112,12 @@ ${sajuSummary}
 
     res.json({ sections, todayStr });
   } catch (err) {
+    // 생성 실패 시 선점한 슬롯을 롤백하여 사용자가 재시도할 수 있게 함
+    const ip = req.ip || "unknown";
+    const rateLimitKey = getTodayKey(ip);
+    const current = requestCounts.get(rateLimitKey) || 0;
+    if (current > 0) requestCounts.set(rateLimitKey, current - 1);
+
     console.error("오늘의 운세 생성 오류:", err);
     res.status(500).json({ error: "운세 생성 중 오류가 발생했습니다." });
   }

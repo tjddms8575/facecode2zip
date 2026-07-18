@@ -12,6 +12,7 @@ dotenv.config();
 const app = express();
 const PORT = process.env.PORT || 3001;
 
+app.set("trust proxy", 1); // req.ip를 프록시 환경에서도 신뢰할 수 있게 설정
 app.use(cors());
 app.use(express.json());
 

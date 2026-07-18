@@ -46,6 +46,11 @@ export default function DailyFortune({ onScrollToProducts }) {
         body: JSON.stringify({ name: form.name.trim(), birthDate, gender: form.gender }),
       });
       const data = await res.json();
+      if (res.status === 429) {
+        setError("오늘 이미 확인하셨어요. 내일 다시 시도해 주세요 🌙");
+        setLoading(false);
+        return;
+      }
       if (!res.ok) throw new Error(data.error || "오류가 발생했습니다.");
       setResult(data);
       setTimeout(() => resultRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 100);
