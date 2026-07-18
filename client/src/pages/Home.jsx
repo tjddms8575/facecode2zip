@@ -19,42 +19,51 @@ export default function Home() {
   }, [activeCategory]);
 
   return (
-    <div className="px-4 pt-6">
-      <header className="mb-6">
-        <h1 className="text-xl font-bold">페이스코드 <span className="text-brand-400">2.0</span></h1>
-        <p className="text-sm text-gray-400 mt-1">관상과 사주로 읽는 나의 신호</p>
-      </header>
-
-      <div className="flex gap-2 overflow-x-auto pb-2 mb-6 scrollbar-hide">
-        {categories.map((cat) => (
-          <button
-            key={cat.key}
-            onClick={() => setActiveCategory(cat.key)}
-            className={`px-3 py-1.5 rounded-full text-sm whitespace-nowrap border ${
-              activeCategory === cat.key
-                ? "bg-brand-500 border-brand-500 text-white"
-                : "border-white/15 text-gray-300"
-            }`}
-          >
-            {cat.label}
-          </button>
-        ))}
+    <div className="pb-6">
+      {/* 히어로 이미지 */}
+      <div className="w-full">
+        <img
+          src="/hero.png"
+          alt="페이스코드 — AI 관상·사주·운세 통합 분석 플랫폼"
+          className="w-full object-cover"
+          style={{ aspectRatio: "16/9" }}
+        />
       </div>
 
-      <section>
-        <h2 className="text-sm font-semibold mb-3 text-gray-300">
-          {activeCategory === "all" ? "먼저 볼 만한 상품" : "이 카테고리의 상품"}
-        </h2>
-        {loading ? (
-          <p className="text-sm text-gray-500">불러오는 중...</p>
-        ) : (
-          <div className="flex gap-3 overflow-x-auto pb-4 scrollbar-hide">
-            {products.map((p) => (
-              <ProductCard key={p.id} product={p} />
-            ))}
-          </div>
-        )}
-      </section>
+      <div className="px-4 pt-5">
+        {/* 카테고리 필터 — 줄바꿈으로 한눈에 표시 */}
+        <div className="flex flex-wrap gap-2 mb-6">
+          {categories.map((cat) => (
+            <button
+              key={cat.key}
+              onClick={() => setActiveCategory(cat.key)}
+              className={`px-3 py-1.5 rounded-full text-sm border transition ${
+                activeCategory === cat.key
+                  ? "bg-brand-500 border-brand-500 text-white"
+                  : "border-white/15 text-gray-300"
+              }`}
+            >
+              {cat.label}
+            </button>
+          ))}
+        </div>
+
+        {/* 상품 목록 — 2열 그리드 */}
+        <section>
+          <h2 className="text-sm font-semibold mb-3 text-gray-300">
+            {activeCategory === "all" ? "먼저 볼 만한 상품" : "이 카테고리의 상품"}
+          </h2>
+          {loading ? (
+            <p className="text-sm text-gray-500">불러오는 중...</p>
+          ) : (
+            <div className="grid grid-cols-2 gap-3">
+              {products.map((p) => (
+                <ProductCard key={p.id} product={p} />
+              ))}
+            </div>
+          )}
+        </section>
+      </div>
     </div>
   );
 }
