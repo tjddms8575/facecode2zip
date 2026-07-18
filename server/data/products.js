@@ -16,7 +16,9 @@ export const products = [
     requiresBirth: false,
     requiresPartner: false,
     price: 4900,
-    thumbnail: "/thumbnails/face-first-impression.jpg"
+    thumbnail: "/thumbnails/face-first-impression.jpg",
+    crossSell: ["combo-wealth", "combo-love-fortune"],
+    upsell: "combo-wealth",
   },
 
   // ── 사주 ──────────────────────────────────────────
@@ -33,6 +35,8 @@ export const products = [
     requiresBirth: true,
     requiresPartner: false,
     price: 9900,
+    crossSell: ["saju-lifetime", "combo-career"],
+    upsell: "saju-lifetime",
   },
   {
     id: "saju-lifetime",
@@ -46,7 +50,9 @@ export const products = [
     requiresBirth: true,
     requiresPartner: false,
     price: 14900,
-    thumbnail: "/thumbnails/saju-lifetime.jpg"
+    thumbnail: "/thumbnails/saju-lifetime.jpg",
+    crossSell: ["combo-wealth", "combo-career"],
+    upsell: "premium-saju-combo",
   },
 
   // ── 연애운 ────────────────────────────────────────
@@ -62,7 +68,9 @@ export const products = [
     requiresBirth: true,
     requiresPartner: false,
     price: 9900,
-    thumbnail: "/thumbnails/combo-love-fortune.jpg"
+    thumbnail: "/thumbnails/combo-love-fortune.jpg",
+    crossSell: ["combo-compatibility", "combo-reunion"],
+    upsell: "combo-compatibility",
   },
   {
     id: "combo-reunion",
@@ -76,7 +84,9 @@ export const products = [
     requiresBirth: true,
     requiresPartner: false,
     price: 9900,
-    thumbnail: "/thumbnails/combo-reunion.jpg"
+    thumbnail: "/thumbnails/combo-reunion.jpg",
+    crossSell: ["combo-love-fortune", "combo-compatibility"],
+    upsell: "combo-love-fortune",
   },
 
   // ── 궁합 ──────────────────────────────────────────
@@ -92,7 +102,9 @@ export const products = [
     requiresBirth: true,
     requiresPartner: true,
     price: 12900,
-    thumbnail: "/thumbnails/combo-compatibility.jpg"
+    thumbnail: "/thumbnails/combo-compatibility.jpg",
+    crossSell: ["combo-love-fortune", "combo-trust"],
+    upsell: "combo-trust",
   },
   {
     id: "combo-trust",
@@ -106,7 +118,9 @@ export const products = [
     requiresBirth: false,
     requiresPartner: true,
     price: 9900,
-    thumbnail: "/thumbnails/combo-trust.jpg"
+    thumbnail: "/thumbnails/combo-trust.jpg",
+    crossSell: ["combo-compatibility", "combo-career"],
+    upsell: "combo-compatibility",
   },
 
   // ── 재물 ──────────────────────────────────────────
@@ -122,7 +136,9 @@ export const products = [
     requiresBirth: true,
     requiresPartner: false,
     price: 9900,
-    thumbnail: "/thumbnails/combo-wealth.jpg"
+    thumbnail: "/thumbnails/combo-wealth.jpg",
+    crossSell: ["combo-career", "annual-fortune"],
+    upsell: "combo-career",
   },
 
   // ── 직업 ──────────────────────────────────────────
@@ -138,7 +154,9 @@ export const products = [
     requiresBirth: true,
     requiresPartner: false,
     price: 9900,
-    thumbnail: "/thumbnails/combo-career.jpg"
+    thumbnail: "/thumbnails/combo-career.jpg",
+    crossSell: ["combo-wealth", "saju-lifetime"],
+    upsell: "saju-lifetime",
   },
 
   // ── 프리미엄 사주 ──────────────────────────────────
@@ -154,7 +172,9 @@ export const products = [
     requiresBirth: true,
     requiresPartner: false,
     price: 29900,
-    thumbnail: "/thumbnails/premium-saju-combo.jpg"
+    thumbnail: "/thumbnails/premium-saju-combo.jpg",
+    crossSell: [],
+    upsell: null,
   }
 ];
 

@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { useParams, useLocation, Link } from "react-router-dom";
+import CrossSellSection from "../components/report/CrossSellSection.jsx";
+import UpsellBanner from "../components/report/UpsellBanner.jsx";
 
 const PREMIUM_PRODUCT_ID = "premium-saju-combo";
 
@@ -85,11 +87,9 @@ function PremiumReport({ report }) {
           이 리포트는 참고·재미 목적의 콘텐츠이며, 확정적인 예언이 아닙니다.
         </p>
       </div>
-
       {report.sajuData?.pillars && (
         <ManseryokTable pillars={report.sajuData.pillars} />
       )}
-
       <div className="space-y-4">
         {sections.map((sec, i) => (
           <div key={i} className="bg-[#1a1220] border border-white/10 rounded-2xl p-5">
@@ -133,34 +133,63 @@ export default function Report() {
   const location = useLocation();
   const [report, setReport] = useState(location.state || null);
   const [loading, setLoading] = useState(!location.state);
+  const [allProducts, setAllProducts] = useState([]);
 
+  // Fetch the report if not passed via router state
   useEffect(() => {
     if (report) return;
     fetch(`/api/reports/${reportId}`)
       .then((res) => res.json())
-      .then((data) => {
-        setReport(data);
-        setLoading(false);
-      })
+      .then((data) => { setReport(data); setLoading(false); })
       .catch(() => setLoading(false));
   }, [reportId, report]);
+
+  // Fetch all products once so we can resolve crossSell / upsell IDs
+  useEffect(() => {
+    fetch("/api/products")
+      .then((res) => res.json())
+      .then((data) => setAllProducts(data.products || []))
+      .catch(() => {});
+  }, []);
 
   if (loading) return <div className="p-6 text-sm text-gray-400">리포트를 불러오는 중...</div>;
   if (!report) return <div className="p-6 text-sm text-gray-400">리포트를 찾을 수 없어요.</div>;
 
   const isPremium = report.productId === PREMIUM_PRODUCT_ID;
 
+  // Resolve cross-sell and upsell products from the full product list
+  const currentProduct = allProducts.find((p) => p.id === report.productId);
+  const crossSellProducts = currentProduct?.crossSell
+    ? allProducts.filter((p) => currentProduct.crossSell.includes(p.id))
+    : [];
+  const upsellProduct = currentProduct?.upsell
+    ? allProducts.find((p) => p.id === currentProduct.upsell)
+    : null;
+
   return (
     <div className="px-4 pt-6 pb-10">
       <Link to="/" className="text-gray-400 text-sm">← 홈으로</Link>
-      <div className="mt-4">
+
+      {/* ── 원클릭 업셀 배너 ── */}
+      {upsellProduct && (
+        <div className="mt-4">
+          <UpsellBanner product={upsellProduct} currentPrice={currentProduct?.price ?? 0} />
+        </div>
+      )}
+
+      {/* ── 리포트 본문 ── */}
+      <div className={upsellProduct ? "" : "mt-4"}>
         {isPremium
           ? <PremiumReport report={report} />
           : <StandardReport report={report} />}
       </div>
+
       <button className="w-full mt-6 bg-white/10 hover:bg-white/15 transition py-3 rounded-xl text-sm font-medium">
         결과 저장하기 (TODO: PDF/이미지 저장 기능 연동)
       </button>
+
+      {/* ── 교차판매 섹션 ── */}
+      <CrossSellSection products={crossSellProducts} />
     </div>
   );
 }
