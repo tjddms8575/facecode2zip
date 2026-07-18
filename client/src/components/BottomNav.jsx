@@ -66,8 +66,15 @@ export default function BottomNav() {
 
         {/* 상품 */}
         <button
-          onClick={() => scrollToSection("section-products")}
-          className="flex flex-col items-center gap-1 px-3 py-1 text-xs text-gray-400"
+          onClick={() => {
+            if (location.pathname !== "/") {
+              navigate("/");
+              setTimeout(() => window.scrollTo({ top: 0, behavior: "smooth" }), 150);
+            } else {
+              window.scrollTo({ top: 0, behavior: "smooth" });
+            }
+          }}
+          className={`flex flex-col items-center gap-1 px-3 py-1 text-xs ${isHome ? "text-gray-400" : "text-gray-400"}`}
         >
           <IconShop active={false} />
           상품
