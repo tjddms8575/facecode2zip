@@ -8,12 +8,15 @@ export default function FreeGwansangUpload() {
   const [file, setFile] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  // "limit" = 사용 한도 초과 (재시도 불가), "server" = 서버/네트워크 오류 (재시도 가능)
+  const [errorType, setErrorType] = useState(null);
 
   const handleFileChange = useCallback((e) => {
     const selected = e.target.files?.[0];
     if (!selected) return;
     setFile(selected);
     setError("");
+    setErrorType(null);
     const reader = new FileReader();
     reader.onload = (ev) => setPreview(ev.target.result);
     reader.readAsDataURL(selected);
@@ -22,11 +25,13 @@ export default function FreeGwansangUpload() {
   const handleSubmit = async () => {
     if (!file) {
       setError("사진을 먼저 선택해주세요.");
+      setErrorType(null);
       return;
     }
 
     setLoading(true);
     setError("");
+    setErrorType(null);
 
     try {
       const formData = new FormData();
@@ -45,12 +50,16 @@ export default function FreeGwansangUpload() {
 
       if (!res.ok) {
         if (res.status === 429) {
-          // 이미 사용한 경우 — 결과를 볼 수 없으므로 안내
+          // 이미 사용한 경우 — localStorage에 표시하고 재시도 불가 안내
           localStorage.setItem("gwansangFreeUsed", "true");
           setError(data.error || "이미 사용하셨어요.");
+          setErrorType("limit");
           return;
         }
-        throw new Error(data.error || "분석 실패");
+        // 서버 오류 — localStorage 플래그를 세우지 않고 재시도 가능 안내
+        setError(data.error || "분석 중 오류가 발생했습니다. 다시 시도해주세요.");
+        setErrorType("server");
+        return;
       }
 
       // 결과 저장 후 결과 페이지로 이동
@@ -58,7 +67,9 @@ export default function FreeGwansangUpload() {
       sessionStorage.setItem("gwansangResult", JSON.stringify(data.sections));
       navigate("/free-gwansang/result");
     } catch (err) {
-      setError(err.message || "분석 중 오류가 발생했습니다. 다시 시도해주세요.");
+      // 네트워크 오류 — localStorage 플래그를 세우지 않고 재시도 가능 안내
+      setError("네트워크 오류가 발생했습니다. 인터넷 연결을 확인 후 다시 시도해주세요.");
+      setErrorType("server");
     } finally {
       setLoading(false);
     }
@@ -131,15 +142,33 @@ export default function FreeGwansangUpload() {
 
         {/* 오류 메시지 */}
         {error && (
-          <div className="bg-red-500/10 border border-red-500/30 rounded-xl px-4 py-3 mb-4">
-            <p className="text-sm text-red-400 text-center">{error}</p>
+          <div
+            className={`border rounded-xl px-4 py-3 mb-4 ${
+              errorType === "limit"
+                ? "bg-orange-500/10 border-orange-500/30"
+                : "bg-red-500/10 border-red-500/30"
+            }`}
+          >
+            <p
+              className={`text-sm text-center mb-1 ${
+                errorType === "limit" ? "text-orange-400" : "text-red-400"
+              }`}
+            >
+              {errorType === "limit" ? "⚠️ " : "❌ "}
+              {error}
+            </p>
+            {errorType === "server" && (
+              <p className="text-xs text-gray-500 text-center mt-1">
+                사용 횟수는 차감되지 않았습니다. 아래 버튼으로 다시 시도해주세요.
+              </p>
+            )}
           </div>
         )}
 
-        {/* 분석 버튼 */}
+        {/* 분석 버튼 / 재시도 버튼 */}
         <button
           onClick={handleSubmit}
-          disabled={!file || loading}
+          disabled={!file || loading || errorType === "limit"}
           className="w-full py-4 rounded-2xl bg-gradient-to-r from-yellow-500 to-amber-500 text-gray-900 font-bold text-base shadow-lg shadow-yellow-500/20 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
         >
           {loading ? (
@@ -147,6 +176,8 @@ export default function FreeGwansangUpload() {
               <span className="animate-spin">⏳</span>
               AI 분석 중…
             </>
+          ) : errorType === "server" ? (
+            "다시 시도하기 →"
           ) : (
             "재물운 분석 시작 →"
           )}

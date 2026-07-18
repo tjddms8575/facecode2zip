@@ -11,6 +11,11 @@ const SECTION_CONFIG = [
 export default function FreeGwansangResult() {
   const navigate = useNavigate();
   const [sections, setSections] = useState(null);
+  const [copied, setCopied] = useState(false);
+  // Coupon earned as the *invitee* (stored locally on signup)
+  const [inviteeCoupon, setInviteeCoupon] = useState(null);
+  // Coupon earned as the *sharer* because a friend signed up (from server)
+  const [sharerCoupon, setSharerCoupon] = useState(null);
 
   useEffect(() => {
     const raw = sessionStorage.getItem("gwansangResult");
@@ -22,8 +27,66 @@ export default function FreeGwansangResult() {
       setSections(JSON.parse(raw));
     } catch {
       navigate("/free-gwansang", { replace: true });
+      return;
+    }
+
+    // Check if this user received a coupon as an invitee
+    const localCoupon = localStorage.getItem("gwansangReferralCoupon");
+    if (localCoupon) setInviteeCoupon(localCoupon);
+
+    // Check if any friends signed up via this user's referral link (sharer reward)
+    const fortuneId = localStorage.getItem("fortuneId");
+    if (fortuneId) {
+      fetch(`/api/referral/status?referrerId=${encodeURIComponent(fortuneId)}`)
+        .then((r) => r.json())
+        .then((data) => {
+          if (data.hasCoupon && data.coupon) {
+            // Store locally so it persists on next visit
+            if (!localStorage.getItem("gwansangSharerCoupon")) {
+              localStorage.setItem("gwansangSharerCoupon", data.coupon);
+            }
+            setSharerCoupon(data.coupon);
+          } else {
+            // Also check if we already stored it locally
+            const stored = localStorage.getItem("gwansangSharerCoupon");
+            if (stored) setSharerCoupon(stored);
+          }
+        })
+        .catch(() => {
+          const stored = localStorage.getItem("gwansangSharerCoupon");
+          if (stored) setSharerCoupon(stored);
+        });
     }
   }, [navigate]);
+
+  const getReferralLink = () => {
+    const fortuneId = localStorage.getItem("fortuneId");
+    const base = window.location.origin;
+    return fortuneId
+      ? `${base}/free-gwansang?ref=${fortuneId}`
+      : `${base}/free-gwansang`;
+  };
+
+  const handleShare = async () => {
+    const link = getReferralLink();
+    const shareText = "AI가 분석한 내 관상 재물운 결과 — 친구도 무료로 받아봐! 👇";
+
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: "관상 재물운 무료 분석", text: shareText, url: link });
+      } catch {
+        // user cancelled — no-op
+      }
+    } else {
+      try {
+        await navigator.clipboard.writeText(`${shareText}\n${link}`);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2500);
+      } catch {
+        window.prompt("아래 링크를 복사하세요:", link);
+      }
+    }
+  };
 
   if (!sections) return null;
 
@@ -37,6 +100,42 @@ export default function FreeGwansangResult() {
       </div>
 
       <div className="px-5 pt-6 flex flex-col gap-4">
+        {/* 피추천인 쿠폰 배너 (친구 링크로 가입한 경우) */}
+        {inviteeCoupon && (
+          <div className="bg-gradient-to-br from-green-900/40 to-emerald-900/20 border border-green-400/30 rounded-2xl px-4 py-4 flex items-start gap-3">
+            <span className="text-2xl">🎁</span>
+            <div>
+              <p className="text-sm font-bold text-green-300 mb-0.5">친구 추천 혜택이 적용됐어요!</p>
+              <p className="text-xs text-gray-400 leading-relaxed mb-2">
+                유료 리포트 구매 시 아래 코드를 입력하면 10% 할인을 받을 수 있어요.
+              </p>
+              <div className="inline-flex items-center gap-2 bg-black/30 border border-green-400/40 rounded-lg px-3 py-1.5">
+                <span className="text-sm font-mono font-bold text-green-300 tracking-widest">
+                  {inviteeCoupon}
+                </span>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* 추천인 쿠폰 배너 (내 링크로 친구가 가입한 경우) */}
+        {sharerCoupon && (
+          <div className="bg-gradient-to-br from-indigo-900/40 to-purple-900/20 border border-indigo-400/30 rounded-2xl px-4 py-4 flex items-start gap-3">
+            <span className="text-2xl">🎉</span>
+            <div>
+              <p className="text-sm font-bold text-indigo-200 mb-0.5">친구가 가입해서 쿠폰이 생겼어요!</p>
+              <p className="text-xs text-gray-400 leading-relaxed mb-2">
+                유료 리포트 구매 시 아래 코드를 입력하면 10% 할인을 받을 수 있어요.
+              </p>
+              <div className="inline-flex items-center gap-2 bg-black/30 border border-indigo-400/40 rounded-lg px-3 py-1.5">
+                <span className="text-sm font-mono font-bold text-indigo-300 tracking-widest">
+                  {sharerCoupon}
+                </span>
+              </div>
+            </div>
+          </div>
+        )}
+
         {SECTION_CONFIG.map(({ key, icon, color, border }) => {
           const text = sections[key];
           if (!text) return null;
@@ -56,6 +155,30 @@ export default function FreeGwansangResult() {
 
         {/* 구분선 */}
         <div className="border-t border-white/10 my-2" />
+
+        {/* 친구 초대 공유 섹션 */}
+        <div className="bg-gradient-to-br from-indigo-900/40 to-purple-900/20 border border-indigo-400/30 rounded-2xl px-4 py-5">
+          <p className="text-xs text-indigo-300 font-semibold mb-1">🔗 친구에게 공유하면</p>
+          <h3 className="text-base font-bold text-white mb-1">친구도 무료 분석 + 나도 쿠폰 받기</h3>
+          <p className="text-xs text-gray-400 mb-4 leading-relaxed">
+            내 분석 결과를 친구에게 공유하세요.<br />
+            <span className="text-indigo-300 font-semibold">친구가 가입하면 친구도 무료 분석</span>을 받고,<br />
+            <span className="text-indigo-300 font-semibold">나는 유료 리포트 10% 쿠폰</span>이 생겨요.
+          </p>
+          <button
+            onClick={handleShare}
+            className="w-full py-3 rounded-xl bg-gradient-to-r from-indigo-500 to-purple-500 text-white font-bold text-sm shadow-lg shadow-indigo-500/20 flex items-center justify-center gap-2"
+          >
+            {copied ? (
+              <>✅ 링크가 복사됐어요!</>
+            ) : (
+              <>🔗 친구에게 공유하기</>
+            )}
+          </button>
+          <p className="text-center text-xs text-gray-600 mt-2">
+            친구가 가입하면 이 페이지에서 쿠폰을 확인할 수 있어요
+          </p>
+        </div>
 
         {/* 유료 CTA */}
         <div className="bg-gradient-to-br from-yellow-500/10 to-amber-500/5 border border-yellow-400/30 rounded-2xl px-4 py-5">
