@@ -10,6 +10,8 @@ import Loading from "./pages/Loading.jsx";
 import Report from "./pages/Report.jsx";
 import MyPage from "./pages/MyPage.jsx";
 import FreeGwansang from "./pages/FreeGwansang.jsx";
+import FreeGwansangUpload from "./pages/FreeGwansangUpload.jsx";
+import FreeGwansangResult from "./pages/FreeGwansangResult.jsx";
 import Signup from "./pages/Signup.jsx";
 
 export default function App() {
@@ -26,6 +28,8 @@ export default function App() {
         <Route path="/report/:reportId" element={<Report />} />
         <Route path="/mypage" element={<MyPage />} />
         <Route path="/free-gwansang" element={<FreeGwansang />} />
+        <Route path="/free-gwansang/upload" element={<FreeGwansangUpload />} />
+        <Route path="/free-gwansang/result" element={<FreeGwansangResult />} />
         <Route path="/signup" element={<Signup />} />
       </Routes>
       <BottomNav />

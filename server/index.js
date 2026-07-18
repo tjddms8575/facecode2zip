@@ -6,6 +6,7 @@ import ordersRouter from "./routes/orders.js";
 import paymentsRouter from "./routes/payments.js";
 import reportsRouter from "./routes/reports.js";
 import fortuneRouter from "./routes/fortune.js";
+import gwansangRouter from "./routes/gwansang.js";
 
 dotenv.config();
 
@@ -21,6 +22,7 @@ app.use("/api/orders", ordersRouter);
 app.use("/api/payments", paymentsRouter);
 app.use("/api/reports", reportsRouter);
 app.use("/api/free-fortune", fortuneRouter);
+app.use("/api/gwansang-free", gwansangRouter);
 
 app.get("/api/health", (req, res) => {
   res.json({ status: "ok", service: "facecode2-server" });
