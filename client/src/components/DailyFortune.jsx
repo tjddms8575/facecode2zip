@@ -75,7 +75,7 @@ export default function DailyFortune({ onScrollToProducts }) {
         <div className="flex items-center gap-3">
           <span className="text-2xl">🔮</span>
           <div>
-            <p className="text-sm font-bold text-yellow-300">오늘의 운세</p>
+            <p className="text-sm font-bold text-yellow-300">신년운세</p>
             <p className="text-xs text-gray-400">이름·생년월일만 입력하면 무료로 바로 확인</p>
           </div>
         </div>
@@ -160,7 +160,7 @@ export default function DailyFortune({ onScrollToProducts }) {
               disabled={loading}
               className="w-full py-3 rounded-xl bg-gradient-to-r from-yellow-500 to-amber-500 text-gray-900 font-bold text-sm disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              {loading ? "운세 확인 중..." : "🔮 오늘의 운세 보기"}
+              {loading ? "운세 확인 중..." : "🔮 신년운세 보기"}
             </button>
           </form>
         </div>
