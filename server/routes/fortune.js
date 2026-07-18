@@ -2,20 +2,38 @@ import { Router } from "express";
 import Anthropic from "@anthropic-ai/sdk";
 import { calculateSaju } from "../data/sajuCalculator.js";
 import { formatSajuSummary } from "../data/formatSaju.js";
+import { hashUserInput, checkAndIncrement, rollback } from "../data/fortuneLimitStore.js";
 
 const router = Router();
 const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
+
+const DAILY_LIMIT = 1;
 
 // POST /api/free-fortune
 // body: { name, birthDate, birthTime?, gender }
 // 결제 없이 오늘의 운세(4섹션)를 생성해 반환합니다.
 router.post("/", async (req, res) => {
+  let incrementedKeys = null;
   try {
     const { name, birthDate, birthTime, gender } = req.body;
 
     if (!name || !birthDate || !gender) {
       return res.status(400).json({ error: "이름, 생년월일, 성별이 필요합니다." });
     }
+
+    // 다중 신호 하루 제한 체크
+    // 1. input_hash: 이름+생년월일+성별 해시 → 기기 불문, 같은 사람이면 차단 (핵심)
+    // 2. fingerprint: 브라우저 localStorage UUID → 동일 브라우저에서 다른 정보로 우회 차단
+    // 3. ip: 요청 IP → 마지막 방어선
+    const ip = req.ip || "unknown";
+    const fingerprint = req.headers["x-fortune-id"] || "";
+    const inputHash = hashUserInput(name, birthDate, gender);
+
+    const { allowed, keys } = checkAndIncrement(inputHash, fingerprint, ip, DAILY_LIMIT);
+    if (!allowed) {
+      return res.status(429).json({ error: "오늘 이미 확인하셨어요. 내일 다시 시도해 주세요." });
+    }
+    incrementedKeys = keys;
 
     // 사주 계산
     const sajuData = calculateSaju({ birthDate, birthTime: birthTime || null, gender });
@@ -81,6 +99,11 @@ ${sajuSummary}
 
     res.json({ sections, todayStr });
   } catch (err) {
+    // 생성 실패 시 선점한 슬롯을 롤백하여 사용자가 재시도할 수 있게 함
+    if (incrementedKeys) {
+      rollback(incrementedKeys);
+    }
+
     console.error("오늘의 운세 생성 오류:", err);
     res.status(500).json({ error: "운세 생성 중 오류가 발생했습니다." });
   }
