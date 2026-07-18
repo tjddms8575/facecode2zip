@@ -139,7 +139,8 @@ export const products = [
     requiresPhoto: true,
     requiresBirth: true,
     requiresPartner: false,
-    price: 29900
+    price: 29900,
+    thumbnail: "/thumbnails/premium-saju-combo.jpg"
   }
 ];
 
