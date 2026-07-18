@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { getFortuneId } from "../lib/fortuneId";
 
 const SECTION_META = [
@@ -11,14 +11,27 @@ const SECTION_META = [
 const YEARS = Array.from({ length: 100 }, (_, i) => 2006 - i);
 const MONTHS = Array.from({ length: 12 }, (_, i) => i + 1);
 const DAYS = Array.from({ length: 31 }, (_, i) => i + 1);
+const HOURS = Array.from({ length: 24 }, (_, i) => i); // 0~23시
 
 export default function DailyFortune({ onScrollToProducts }) {
   const [open, setOpen] = useState(false);
-  const [form, setForm] = useState({ name: "", year: "", month: "", day: "", gender: "" });
+  const [form, setForm] = useState({ name: "", year: "", month: "", day: "", hour: "", gender: "" });
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState(null);
   const [error, setError] = useState("");
+  const [remaining, setRemaining] = useState(null);
   const resultRef = useRef(null);
+
+  // 패널이 열릴 때 남은 횟수 조회
+  useEffect(() => {
+    if (!open) return;
+    fetch("/api/free-fortune/remaining", {
+      headers: { "X-Fortune-ID": getFortuneId() },
+    })
+      .then((r) => r.json())
+      .then((data) => setRemaining(data.remaining))
+      .catch(() => {});
+  }, [open]);
 
   function handleChange(e) {
     setForm((f) => ({ ...f, [e.target.name]: e.target.value }));
@@ -47,15 +60,21 @@ export default function DailyFortune({ onScrollToProducts }) {
           "Content-Type": "application/json",
           "X-Fortune-ID": getFortuneId(),
         },
-        body: JSON.stringify({ name: form.name.trim(), birthDate, gender: form.gender }),
+        body: JSON.stringify({
+          name: form.name.trim(),
+          birthDate,
+          birthTime: form.hour !== "" ? `${String(form.hour).padStart(2, "0")}:00` : null,
+          gender: form.gender,
+        }),
       });
       const data = await res.json();
       if (res.status === 429) {
-        setError("오늘 이미 확인하셨어요. 내일 다시 시도해 주세요 🌙");
+        setRemaining(0);
         setLoading(false);
         return;
       }
       if (!res.ok) throw new Error(data.error || "오류가 발생했습니다.");
+      setRemaining(0);
       setResult(data);
       setTimeout(() => resultRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 100);
     } catch (err) {
@@ -85,84 +104,116 @@ export default function DailyFortune({ onScrollToProducts }) {
       {/* 폼 영역 */}
       {open && !result && (
         <div className="px-4 pb-4 border-t border-white/10">
-          <form onSubmit={handleSubmit} className="mt-4 flex flex-col gap-3">
-            {/* 이름 */}
-            <div>
-              <label className="block text-xs text-gray-400 mb-1">이름</label>
-              <input
-                name="name"
-                value={form.name}
-                onChange={handleChange}
-                placeholder="홍길동"
-                className="w-full bg-gray-800/60 border border-white/10 rounded-lg px-3 py-2 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-yellow-400/50"
-              />
+          {/* 한도 소진 시 안내 메시지 */}
+          {remaining === 0 ? (
+            <div className="mt-4 flex flex-col items-center gap-2 py-5">
+              <span className="text-3xl">🌙</span>
+              <p className="text-sm font-semibold text-yellow-300">오늘 운세를 이미 확인하셨어요</p>
+              <p className="text-xs text-gray-400">내일 다시 무료로 확인할 수 있어요</p>
             </div>
-
-            {/* 생년월일 */}
-            <div>
-              <label className="block text-xs text-gray-400 mb-1">생년월일</label>
-              <div className="flex gap-2">
-                <select
-                  name="year"
-                  value={form.year}
+          ) : (
+            <form onSubmit={handleSubmit} className="mt-4 flex flex-col gap-3">
+              {/* 이름 */}
+              <div>
+                <label className="block text-xs text-gray-400 mb-1">이름</label>
+                <input
+                  name="name"
+                  value={form.name}
                   onChange={handleChange}
-                  className="flex-1 bg-gray-800/60 border border-white/10 rounded-lg px-2 py-2 text-sm text-white focus:outline-none focus:border-yellow-400/50"
-                >
-                  <option value="">년도</option>
-                  {YEARS.map((y) => <option key={y} value={y}>{y}년</option>)}
-                </select>
-                <select
-                  name="month"
-                  value={form.month}
-                  onChange={handleChange}
-                  className="w-20 bg-gray-800/60 border border-white/10 rounded-lg px-2 py-2 text-sm text-white focus:outline-none focus:border-yellow-400/50"
-                >
-                  <option value="">월</option>
-                  {MONTHS.map((m) => <option key={m} value={m}>{m}월</option>)}
-                </select>
-                <select
-                  name="day"
-                  value={form.day}
-                  onChange={handleChange}
-                  className="w-20 bg-gray-800/60 border border-white/10 rounded-lg px-2 py-2 text-sm text-white focus:outline-none focus:border-yellow-400/50"
-                >
-                  <option value="">일</option>
-                  {DAYS.map((d) => <option key={d} value={d}>{d}일</option>)}
-                </select>
+                  placeholder="홍길동"
+                  className="w-full bg-gray-800/60 border border-white/10 rounded-lg px-3 py-2 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-yellow-400/50"
+                />
               </div>
-            </div>
 
-            {/* 성별 */}
-            <div>
-              <label className="block text-xs text-gray-400 mb-1">성별</label>
-              <div className="flex gap-2">
-                {[["male", "남성"], ["female", "여성"]].map(([val, label]) => (
-                  <button
-                    key={val}
-                    type="button"
-                    onClick={() => setForm((f) => ({ ...f, gender: val }))}
-                    className={`flex-1 py-2 rounded-lg text-sm border transition ${
-                      form.gender === val
-                        ? "bg-yellow-400/20 border-yellow-400/60 text-yellow-300"
-                        : "border-white/10 text-gray-400"
-                    }`}
+              {/* 생년월일 */}
+              <div>
+                <label className="block text-xs text-gray-400 mb-1">생년월일</label>
+                <div className="flex gap-2">
+                  <select
+                    name="year"
+                    value={form.year}
+                    onChange={handleChange}
+                    className="flex-1 bg-gray-800/60 border border-white/10 rounded-lg px-2 py-2 text-sm text-white focus:outline-none focus:border-yellow-400/50"
                   >
-                    {label}
-                  </button>
-                ))}
+                    <option value="">년도</option>
+                    {YEARS.map((y) => <option key={y} value={y}>{y}년</option>)}
+                  </select>
+                  <select
+                    name="month"
+                    value={form.month}
+                    onChange={handleChange}
+                    className="w-20 bg-gray-800/60 border border-white/10 rounded-lg px-2 py-2 text-sm text-white focus:outline-none focus:border-yellow-400/50"
+                  >
+                    <option value="">월</option>
+                    {MONTHS.map((m) => <option key={m} value={m}>{m}월</option>)}
+                  </select>
+                  <select
+                    name="day"
+                    value={form.day}
+                    onChange={handleChange}
+                    className="w-20 bg-gray-800/60 border border-white/10 rounded-lg px-2 py-2 text-sm text-white focus:outline-none focus:border-yellow-400/50"
+                  >
+                    <option value="">일</option>
+                    {DAYS.map((d) => <option key={d} value={d}>{d}일</option>)}
+                  </select>
+                </div>
               </div>
-            </div>
 
-            {error && <p className="text-xs text-red-400">{error}</p>}
+              {/* 출생시간 (선택) */}
+              <div>
+                <label className="block text-xs text-gray-400 mb-1">출생시간 <span className="text-gray-600">(선택 — 모르면 건너뛰기)</span></label>
+                <select
+                  name="hour"
+                  value={form.hour}
+                  onChange={handleChange}
+                  className="w-full bg-gray-800/60 border border-white/10 rounded-lg px-2 py-2 text-sm text-white focus:outline-none focus:border-yellow-400/50"
+                >
+                  <option value="">모름</option>
+                  {HOURS.map((h) => (
+                    <option key={h} value={h}>
+                      {String(h).padStart(2, "0")}시 ({h < 12 ? "오전" : "오후"} {h === 0 ? 12 : h > 12 ? h - 12 : h}시)
+                    </option>
+                  ))}
+                </select>
+              </div>
 
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full py-3 rounded-xl bg-gradient-to-r from-yellow-500 to-amber-500 text-gray-900 font-bold text-sm disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              {loading ? "운세 확인 중..." : "🔮 신년운세 보기"}
-            </button>
-          </form>
+              {/* 성별 */}
+              <div>
+                <label className="block text-xs text-gray-400 mb-1">성별</label>
+                <div className="flex gap-2">
+                  {[["male", "남성"], ["female", "여성"]].map(([val, label]) => (
+                    <button
+                      key={val}
+                      type="button"
+                      onClick={() => setForm((f) => ({ ...f, gender: val }))}
+                      className={`flex-1 py-2 rounded-lg text-sm border transition ${
+                        form.gender === val
+                          ? "bg-yellow-400/20 border-yellow-400/60 text-yellow-300"
+                          : "border-white/10 text-gray-400"
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {error && <p className="text-xs text-red-400">{error}</p>}
+
+              <div className="flex flex-col gap-1">
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="w-full py-3 rounded-xl bg-gradient-to-r from-yellow-500 to-amber-500 text-gray-900 font-bold text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {loading ? "운세 확인 중..." : "🔮 신년운세 보기"}
+                </button>
+                {remaining !== null && remaining > 0 && (
+                  <p className="text-center text-xs text-yellow-400/70">오늘 {remaining}회 남음</p>
+                )}
+              </div>
+            </form>
+          )}
         </div>
       )}
 
@@ -198,7 +249,7 @@ export default function DailyFortune({ onScrollToProducts }) {
             더 자세한 운세 보기 →
           </button>
           <button
-            onClick={() => { setResult(null); setOpen(true); setForm({ name: "", year: "", month: "", day: "", gender: "" }); }}
+            onClick={() => { setResult(null); setOpen(true); setForm({ name: "", year: "", month: "", day: "", hour: "", gender: "" }); }}
             className="mt-2 w-full py-2 text-xs text-gray-500"
           >
             다시 보기
