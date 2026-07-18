@@ -65,6 +65,7 @@ export default function FreeGwansangUpload() {
       // 결과 저장 후 결과 페이지로 이동
       localStorage.setItem("gwansangFreeUsed", "true");
       sessionStorage.setItem("gwansangResult", JSON.stringify(data.sections));
+      sessionStorage.setItem("gwansangResultMock", data.isMock ? "1" : "0");
       navigate("/free-gwansang/result");
     } catch (err) {
       // 네트워크 오류 — localStorage 플래그를 세우지 않고 재시도 가능 안내

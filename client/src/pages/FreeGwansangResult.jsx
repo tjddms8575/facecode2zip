@@ -18,6 +18,7 @@ const SECTION_CONFIG = [
 export default function FreeGwansangResult() {
   const navigate = useNavigate();
   const [sections, setSections] = useState(null);
+  const [isMock, setIsMock] = useState(false);
   const [copied, setCopied] = useState(false);
   const [inviteeCoupon, setInviteeCoupon] = useState(null);
   const [sharerCoupon, setSharerCoupon] = useState(null);
@@ -34,6 +35,7 @@ export default function FreeGwansangResult() {
     }
     try {
       setSections(JSON.parse(raw));
+      setIsMock(sessionStorage.getItem("gwansangResultMock") === "1");
     } catch {
       navigate("/free-gwansang", { replace: true });
       return;
@@ -131,6 +133,19 @@ export default function FreeGwansangResult() {
               <div className="inline-flex items-center gap-2 bg-black/30 border border-indigo-400/40 rounded-lg px-3 py-1.5">
                 <span className="text-sm font-mono font-bold text-indigo-300 tracking-widest">{sharerCoupon}</span>
               </div>
+            </div>
+          </div>
+        )}
+
+        {/* ── 데모 결과 안내 배너 ── */}
+        {isMock && (
+          <div className="bg-blue-900/20 border border-blue-400/25 rounded-2xl px-4 py-3 flex items-start gap-3">
+            <span className="text-lg shrink-0">🔧</span>
+            <div>
+              <p className="text-xs font-semibold text-blue-300 mb-0.5">샘플 분석 결과입니다</p>
+              <p className="text-[11px] text-gray-400 leading-relaxed">
+                현재 AI 분석 서비스가 점검 중이에요. 아래는 예시 결과이며, 실제 분석 결과는 서비스 복구 후 무료로 다시 받으실 수 있어요.
+              </p>
             </div>
           </div>
         )}
