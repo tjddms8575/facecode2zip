@@ -15,7 +15,8 @@ export const products = [
     requiresPhoto: true,
     requiresBirth: false,
     requiresPartner: false,
-    price: 4900
+    price: 4900,
+    thumbnail: "/thumbnails/face-first-impression.jpg"
   },
 
   // ── 사주 ──────────────────────────────────────────
@@ -30,7 +31,8 @@ export const products = [
     requiresPhoto: false,
     requiresBirth: true,
     requiresPartner: false,
-    price: 14900
+    price: 14900,
+    thumbnail: "/thumbnails/saju-lifetime.jpg"
   },
 
   // ── 연애운 ────────────────────────────────────────
@@ -45,7 +47,8 @@ export const products = [
     requiresPhoto: true,
     requiresBirth: true,
     requiresPartner: false,
-    price: 9900
+    price: 9900,
+    thumbnail: "/thumbnails/combo-love-fortune.jpg"
   },
   {
     id: "combo-reunion",
@@ -58,7 +61,8 @@ export const products = [
     requiresPhoto: true,
     requiresBirth: true,
     requiresPartner: false,
-    price: 9900
+    price: 9900,
+    thumbnail: "/thumbnails/combo-reunion.jpg"
   },
 
   // ── 궁합 ──────────────────────────────────────────
@@ -73,7 +77,8 @@ export const products = [
     requiresPhoto: true,
     requiresBirth: true,
     requiresPartner: true,
-    price: 12900
+    price: 12900,
+    thumbnail: "/thumbnails/combo-compatibility.jpg"
   },
   {
     id: "combo-trust",
@@ -86,7 +91,8 @@ export const products = [
     requiresPhoto: true,
     requiresBirth: false,
     requiresPartner: true,
-    price: 9900
+    price: 9900,
+    thumbnail: "/thumbnails/combo-trust.jpg"
   },
 
   // ── 재물 ──────────────────────────────────────────
@@ -101,7 +107,8 @@ export const products = [
     requiresPhoto: true,
     requiresBirth: true,
     requiresPartner: false,
-    price: 9900
+    price: 9900,
+    thumbnail: "/thumbnails/combo-wealth.jpg"
   },
 
   // ── 직업 ──────────────────────────────────────────
@@ -116,7 +123,8 @@ export const products = [
     requiresPhoto: true,
     requiresBirth: true,
     requiresPartner: false,
-    price: 9900
+    price: 9900,
+    thumbnail: "/thumbnails/combo-career.jpg"
   },
 
   // ── 프리미엄 사주 ──────────────────────────────────
