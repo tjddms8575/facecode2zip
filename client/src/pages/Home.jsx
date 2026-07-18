@@ -1,11 +1,13 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import ProductCard from "../components/ProductCard.jsx";
+import DailyFortune from "../components/DailyFortune.jsx";
 
 export default function Home() {
   const [categories, setCategories] = useState([]);
   const [products, setProducts] = useState([]);
   const [activeCategory, setActiveCategory] = useState("all");
   const [loading, setLoading] = useState(true);
+  const productsSectionRef = useRef(null);
 
   useEffect(() => {
     fetch(`/api/products?category=${activeCategory}`)
@@ -17,6 +19,10 @@ export default function Home() {
       })
       .catch(() => setLoading(false));
   }, [activeCategory]);
+
+  function scrollToProducts() {
+    productsSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
 
   return (
     <div className="pb-6">
@@ -30,7 +36,12 @@ export default function Home() {
         />
       </div>
 
-      <div className="px-4 pt-5">
+      {/* 오늘의 운세 무료 섹션 */}
+      <div className="pt-5">
+        <DailyFortune onScrollToProducts={scrollToProducts} />
+      </div>
+
+      <div className="px-4" ref={productsSectionRef}>
         {/* 카테고리 필터 — 줄바꿈으로 한눈에 표시 */}
         <div className="flex flex-wrap gap-2 mb-6">
           {categories.map((cat) => (
