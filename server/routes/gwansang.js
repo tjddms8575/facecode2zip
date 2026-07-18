@@ -64,52 +64,62 @@ router.post("/", upload.single("photo"), async (req, res) => {
 ## 종합 재물운 평가
 전반적인 재물운 평가와 앞으로의 방향을 3~4문장으로 서술하세요.`;
 
-    const message = await anthropic.messages.create({
-      model: "claude-sonnet-4-6",
-      max_tokens: 1000,
-      messages: [
-        {
-          role: "user",
-          content: [
-            {
-              type: "image",
-              source: {
-                type: "base64",
-                media_type: mediaType,
-                data: base64Image,
+    let sections = {};
+    let isMock = false;
+
+    try {
+      const message = await anthropic.messages.create({
+        model: "claude-sonnet-4-5",
+        max_tokens: 1000,
+        messages: [
+          {
+            role: "user",
+            content: [
+              {
+                type: "image",
+                source: {
+                  type: "base64",
+                  media_type: mediaType,
+                  data: base64Image,
+                },
               },
-            },
-            { type: "text", text: prompt },
-          ],
-        },
-      ],
-    });
+              { type: "text", text: prompt },
+            ],
+          },
+        ],
+      });
 
-    const rawText = message.content
-      .filter((b) => b.type === "text")
-      .map((b) => b.text)
-      .join("\n");
+      const rawText = message.content
+        .filter((b) => b.type === "text")
+        .map((b) => b.text)
+        .join("\n");
 
-    // 섹션 파싱
-    const sections = {};
-    const sectionKeys = ["재물운 키워드", "돈이 들어오는 시기", "조심해야 할 지출 패턴", "종합 재물운 평가"];
-    for (const key of sectionKeys) {
-      const regex = new RegExp(`## ${key}[\\s\\S]*?(?=## |$)`);
-      const match = rawText.match(regex);
-      if (match) {
-        sections[key] = match[0].replace(`## ${key}`, "").trim();
-      } else {
-        sections[key] = "";
+      // 섹션 파싱
+      const sectionKeys = ["재물운 키워드", "돈이 들어오는 시기", "조심해야 할 지출 패턴", "종합 재물운 평가"];
+      for (const key of sectionKeys) {
+        const regex = new RegExp(`## ${key}[\\s\\S]*?(?=## |$)`);
+        const match = rawText.match(regex);
+        sections[key] = match ? match[0].replace(`## ${key}`, "").trim() : "";
       }
+    } catch (apiErr) {
+      // API 호출 실패(잔액 부족·네트워크 등) 시 샘플 결과 반환 — 흐름이 끊기지 않게
+      console.error("관상 재물운 분석 오류:", apiErr);
+      isMock = true;
+      sections = {
+        "재물운 키워드": "**의지력** — 눈썹이 짙고 힘 있게 뻗어 목표를 향한 추진력을 나타냅니다.\n**신중함** — 이마의 넓이가 적당하여 충동적 지출보다 계획적 소비 성향을 보여줍니다.\n**인복** — 광대뼈가 적절히 발달하여 귀인을 만날 운이 깃들어 있습니다.",
+        "돈이 들어오는 시기": "관상학적으로 봄과 가을(3~5월, 9~11월)에 예상치 못한 수입의 흐름이 열릴 가능성이 높습니다. 특히 올 하반기는 이전에 뿌려둔 씨앗이 결실을 맺는 시기로, 꾸준히 노력해온 일에서 보상이 따라올 것으로 읽힙니다.",
+        "조심해야 할 지출 패턴": "코끝이 약간 아래를 향하는 형태는 감정적 소비나 충동구매에 취약할 수 있음을 나타냅니다. 기분에 따라 큰 지출 결정을 내리는 패턴을 주의하고, 구매 전 하루 이상 숙려하는 습관이 재물을 지키는 데 도움이 됩니다.",
+        "종합 재물운 평가": "전반적으로 재물을 모으고 유지하는 데 유리한 관상입니다. 눈매에 생기가 있어 기회를 포착하는 직관력이 뛰어나며, 귀의 형태로 보아 장기적인 자산 형성에 적합한 기질을 타고났습니다. 다만 재물이 크게 들어오는 시기에 과감한 투자보다 안정적 저축을 병행하는 전략이 길게 보면 더 이롭습니다. 꾸준함이 곧 당신의 재물 무기입니다.",
+      };
     }
 
-    res.json({ sections });
+    res.json({ sections, isMock });
   } catch (err) {
     // 분석 실패 시 사용 표시 롤백
     if (marked) {
       rollbackGwansang(fingerprint, ip);
     }
-    console.error("관상 재물운 분석 오류:", err);
+    console.error("관상 재물운 처리 오류:", err);
     res.status(500).json({ error: "분석 중 오류가 발생했습니다. 다시 시도해주세요." });
   }
 });
