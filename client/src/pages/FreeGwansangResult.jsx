@@ -1,5 +1,10 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import CuriosityGap from "../components/result/CuriosityGap.jsx";
+import SocialProof from "../components/result/SocialProof.jsx";
+import PricingTable from "../components/result/PricingTable.jsx";
+import StickyCTA from "../components/result/StickyCTA.jsx";
+import FAQ from "../components/result/FAQ.jsx";
 
 const SECTION_CONFIG = [
   { key: "재물운 키워드", icon: "💰", color: "from-yellow-900/30 to-amber-900/20", border: "border-yellow-400/20" },
@@ -12,9 +17,7 @@ export default function FreeGwansangResult() {
   const navigate = useNavigate();
   const [sections, setSections] = useState(null);
   const [copied, setCopied] = useState(false);
-  // Coupon earned as the *invitee* (stored locally on signup)
   const [inviteeCoupon, setInviteeCoupon] = useState(null);
-  // Coupon earned as the *sharer* because a friend signed up (from server)
   const [sharerCoupon, setSharerCoupon] = useState(null);
 
   useEffect(() => {
@@ -30,24 +33,20 @@ export default function FreeGwansangResult() {
       return;
     }
 
-    // Check if this user received a coupon as an invitee
     const localCoupon = localStorage.getItem("gwansangReferralCoupon");
     if (localCoupon) setInviteeCoupon(localCoupon);
 
-    // Check if any friends signed up via this user's referral link (sharer reward)
     const fortuneId = localStorage.getItem("fortuneId");
     if (fortuneId) {
       fetch(`/api/referral/status?referrerId=${encodeURIComponent(fortuneId)}`)
         .then((r) => r.json())
         .then((data) => {
           if (data.hasCoupon && data.coupon) {
-            // Store locally so it persists on next visit
             if (!localStorage.getItem("gwansangSharerCoupon")) {
               localStorage.setItem("gwansangSharerCoupon", data.coupon);
             }
             setSharerCoupon(data.coupon);
           } else {
-            // Also check if we already stored it locally
             const stored = localStorage.getItem("gwansangSharerCoupon");
             if (stored) setSharerCoupon(stored);
           }
@@ -59,24 +58,21 @@ export default function FreeGwansangResult() {
     }
   }, [navigate]);
 
+  const handleBuy = () => navigate("/products/combo-wealth");
+
   const getReferralLink = () => {
     const fortuneId = localStorage.getItem("fortuneId");
     const base = window.location.origin;
-    return fortuneId
-      ? `${base}/free-gwansang?ref=${fortuneId}`
-      : `${base}/free-gwansang`;
+    return fortuneId ? `${base}/free-gwansang?ref=${fortuneId}` : `${base}/free-gwansang`;
   };
 
   const handleShare = async () => {
     const link = getReferralLink();
     const shareText = "AI가 분석한 내 관상 재물운 결과 — 친구도 무료로 받아봐! 👇";
-
     if (navigator.share) {
       try {
         await navigator.share({ title: "관상 재물운 무료 분석", text: shareText, url: link });
-      } catch {
-        // user cancelled — no-op
-      }
+      } catch { /* cancelled */ }
     } else {
       try {
         await navigator.clipboard.writeText(`${shareText}\n${link}`);
@@ -91,7 +87,7 @@ export default function FreeGwansangResult() {
   if (!sections) return null;
 
   return (
-    <div className="pb-28 relative">
+    <div className="pb-36 relative">
       {/* 상단 배너 */}
       <div className="bg-gradient-to-br from-yellow-900/40 via-purple-900/30 to-gray-900 px-5 pt-12 pb-6 text-center">
         <span className="text-4xl block mb-3">🔮</span>
@@ -99,8 +95,9 @@ export default function FreeGwansangResult() {
         <p className="text-xs text-gray-400">AI가 분석한 나의 재물운</p>
       </div>
 
-      <div className="px-5 pt-6 flex flex-col gap-4">
-        {/* 피추천인 쿠폰 배너 (친구 링크로 가입한 경우) */}
+      <div className="px-5 pt-6 flex flex-col gap-5">
+
+        {/* 쿠폰 배너 — 피추천인 */}
         {inviteeCoupon && (
           <div className="bg-gradient-to-br from-green-900/40 to-emerald-900/20 border border-green-400/30 rounded-2xl px-4 py-4 flex items-start gap-3">
             <span className="text-2xl">🎁</span>
@@ -110,15 +107,13 @@ export default function FreeGwansangResult() {
                 유료 리포트 구매 시 아래 코드를 입력하면 10% 할인을 받을 수 있어요.
               </p>
               <div className="inline-flex items-center gap-2 bg-black/30 border border-green-400/40 rounded-lg px-3 py-1.5">
-                <span className="text-sm font-mono font-bold text-green-300 tracking-widest">
-                  {inviteeCoupon}
-                </span>
+                <span className="text-sm font-mono font-bold text-green-300 tracking-widest">{inviteeCoupon}</span>
               </div>
             </div>
           </div>
         )}
 
-        {/* 추천인 쿠폰 배너 (내 링크로 친구가 가입한 경우) */}
+        {/* 쿠폰 배너 — 추천인 */}
         {sharerCoupon && (
           <div className="bg-gradient-to-br from-indigo-900/40 to-purple-900/20 border border-indigo-400/30 rounded-2xl px-4 py-4 flex items-start gap-3">
             <span className="text-2xl">🎉</span>
@@ -128,22 +123,18 @@ export default function FreeGwansangResult() {
                 유료 리포트 구매 시 아래 코드를 입력하면 10% 할인을 받을 수 있어요.
               </p>
               <div className="inline-flex items-center gap-2 bg-black/30 border border-indigo-400/40 rounded-lg px-3 py-1.5">
-                <span className="text-sm font-mono font-bold text-indigo-300 tracking-widest">
-                  {sharerCoupon}
-                </span>
+                <span className="text-sm font-mono font-bold text-indigo-300 tracking-widest">{sharerCoupon}</span>
               </div>
             </div>
           </div>
         )}
 
+        {/* ── 무료 분석 카드 4개 ── */}
         {SECTION_CONFIG.map(({ key, icon, color, border }) => {
           const text = sections[key];
           if (!text) return null;
           return (
-            <div
-              key={key}
-              className={`bg-gradient-to-br ${color} border ${border} rounded-2xl px-4 py-4`}
-            >
+            <div key={key} className={`bg-gradient-to-br ${color} border ${border} rounded-2xl px-4 py-4`}>
               <div className="flex items-center gap-2 mb-2">
                 <span className="text-lg">{icon}</span>
                 <p className="text-sm font-semibold text-white">{key}</p>
@@ -153,10 +144,18 @@ export default function FreeGwansangResult() {
           );
         })}
 
-        {/* 구분선 */}
-        <div className="border-t border-white/10 my-2" />
+        {/* ── 잠긴 상세 항목 (CuriosityGap) ── */}
+        <CuriosityGap onUnlock={handleBuy} />
 
-        {/* 친구 초대 공유 섹션 */}
+        {/* ── 소셜 증거 (SocialProof) ── */}
+        <SocialProof />
+
+        {/* ── 무료 vs 유료 비교표 (PricingTable) ── */}
+        <PricingTable onBuy={handleBuy} />
+
+        <div className="border-t border-white/10" />
+
+        {/* ── 친구 초대 공유 섹션 ── */}
         <div className="bg-gradient-to-br from-indigo-900/40 to-purple-900/20 border border-indigo-400/30 rounded-2xl px-4 py-5">
           <p className="text-xs text-indigo-300 font-semibold mb-1">🔗 친구에게 공유하면</p>
           <h3 className="text-base font-bold text-white mb-1">친구도 무료 분석 + 나도 쿠폰 받기</h3>
@@ -169,33 +168,15 @@ export default function FreeGwansangResult() {
             onClick={handleShare}
             className="w-full py-3 rounded-xl bg-gradient-to-r from-indigo-500 to-purple-500 text-white font-bold text-sm shadow-lg shadow-indigo-500/20 flex items-center justify-center gap-2"
           >
-            {copied ? (
-              <>✅ 링크가 복사됐어요!</>
-            ) : (
-              <>🔗 친구에게 공유하기</>
-            )}
+            {copied ? <>✅ 링크가 복사됐어요!</> : <>🔗 친구에게 공유하기</>}
           </button>
           <p className="text-center text-xs text-gray-600 mt-2">
             친구가 가입하면 이 페이지에서 쿠폰을 확인할 수 있어요
           </p>
         </div>
 
-        {/* 유료 CTA */}
-        <div className="bg-gradient-to-br from-yellow-500/10 to-amber-500/5 border border-yellow-400/30 rounded-2xl px-4 py-5">
-          <p className="text-xs text-yellow-400 font-semibold mb-1">💎 더 깊은 분석을 원하신다면</p>
-          <h3 className="text-base font-bold text-white mb-1">관상 재물운 전문 리포트</h3>
-          <p className="text-xs text-gray-400 mb-4 leading-relaxed">
-            사주까지 결합한 심층 재물운 분석으로<br />
-            올해 돈이 들어올 정확한 시기와 투자 전략을 알아보세요.
-          </p>
-          <button
-            onClick={() => navigate("/products/combo-wealth")}
-            className="w-full py-3 rounded-xl bg-gradient-to-r from-yellow-500 to-amber-500 text-gray-900 font-bold text-sm shadow-lg shadow-yellow-500/20"
-          >
-            관상 재물운 전문 리포트 보기 →
-          </button>
-          <p className="text-center text-xs text-gray-500 mt-2">₩9,900 · 즉시 분석</p>
-        </div>
+        {/* ── FAQ ── */}
+        <FAQ />
 
         {/* 홈으로 */}
         <button
@@ -205,6 +186,9 @@ export default function FreeGwansangResult() {
           홈으로 돌아가기
         </button>
       </div>
+
+      {/* ── 고정 하단 CTA (StickyCTA) ── */}
+      <StickyCTA onBuy={handleBuy} />
     </div>
   );
 }
