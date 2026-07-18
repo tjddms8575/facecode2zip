@@ -1,13 +1,13 @@
 // 페이스코드2.0 상품 데이터
-// 구조 참고: 운명세계(destiny-world.app) - "엔진 x 고민주제" 조합으로 카드 구성
 // engine: face(관상) / saju(사주) / combo(관상+사주 결합)
-// category: love(연애・재회) / match(궁합・결혼) / money(돈・일) / life(인생・가족)
+// category: face / saju / love / match / money / career / premium
 
 export const products = [
+  // ── 관상 ──────────────────────────────────────────
   {
     id: "face-first-impression",
     engine: "face",
-    category: "life",
+    category: "face",
     tag: "관상",
     title: "관상 첫인상 분석",
     subtitle: "사람들은 내 얼굴에서 무엇을 먼저 읽을까?",
@@ -17,6 +17,23 @@ export const products = [
     requiresPartner: false,
     price: 4900
   },
+
+  // ── 사주 ──────────────────────────────────────────
+  {
+    id: "saju-lifetime",
+    engine: "saju",
+    category: "saju",
+    tag: "사주",
+    title: "프리미엄 평생 사주",
+    subtitle: "타고난 팔자와 앞으로의 큰 흐름을 한 번에",
+    cta: "평생 사주 보기",
+    requiresPhoto: false,
+    requiresBirth: true,
+    requiresPartner: false,
+    price: 14900
+  },
+
+  // ── 연애운 ────────────────────────────────────────
   {
     id: "combo-love-fortune",
     engine: "combo",
@@ -43,6 +60,8 @@ export const products = [
     requiresPartner: false,
     price: 9900
   },
+
+  // ── 궁합 ──────────────────────────────────────────
   {
     id: "combo-compatibility",
     engine: "combo",
@@ -69,19 +88,8 @@ export const products = [
     requiresPartner: true,
     price: 9900
   },
-  {
-    id: "combo-career",
-    engine: "combo",
-    category: "money",
-    tag: "관상+사주",
-    title: "관상 직업운",
-    subtitle: "지금 일이 안 풀리는 게 방향 문제일까, 시기 문제일까?",
-    cta: "직업운 지금 보기",
-    requiresPhoto: true,
-    requiresBirth: true,
-    requiresPartner: false,
-    price: 9900
-  },
+
+  // ── 재물 ──────────────────────────────────────────
   {
     id: "combo-wealth",
     engine: "combo",
@@ -95,25 +103,45 @@ export const products = [
     requiresPartner: false,
     price: 9900
   },
+
+  // ── 직업 ──────────────────────────────────────────
   {
-    id: "saju-lifetime",
-    engine: "saju",
-    category: "life",
-    tag: "사주",
-    title: "프리미엄 평생 사주",
-    subtitle: "타고난 팔자와 앞으로의 큰 흐름을 한 번에",
-    cta: "평생 사주 보기",
-    requiresPhoto: false,
+    id: "combo-career",
+    engine: "combo",
+    category: "career",
+    tag: "관상+사주",
+    title: "관상 직업운",
+    subtitle: "지금 일이 안 풀리는 게 방향 문제일까, 시기 문제일까?",
+    cta: "직업운 지금 보기",
+    requiresPhoto: true,
     requiresBirth: true,
     requiresPartner: false,
-    price: 14900
+    price: 9900
+  },
+
+  // ── 프리미엄 사주 ──────────────────────────────────
+  {
+    id: "premium-saju-combo",
+    engine: "combo",
+    category: "premium",
+    tag: "프리미엄",
+    title: "정통사주 합본 + 관상 분석",
+    subtitle: "만세력 · 일주 · 심성 · 십이운성 · 신살 · 귀인 · 재물운 · 건강운 · 대운 · 연운 총망라",
+    cta: "나의 프리미엄 보고서 보기",
+    requiresPhoto: true,
+    requiresBirth: true,
+    requiresPartner: false,
+    price: 29900
   }
 ];
 
 export const categories = [
-  { key: "all", label: "전체" },
-  { key: "love", label: "연애・재회" },
-  { key: "match", label: "궁합・결혼" },
-  { key: "money", label: "돈・일" },
-  { key: "life", label: "인생・가족" }
+  { key: "all",     label: "전체" },
+  { key: "face",    label: "관상" },
+  { key: "saju",    label: "사주" },
+  { key: "love",    label: "연애운" },
+  { key: "match",   label: "궁합" },
+  { key: "money",   label: "재물" },
+  { key: "career",  label: "직업" },
+  { key: "premium", label: "프리미엄 사주" }
 ];
