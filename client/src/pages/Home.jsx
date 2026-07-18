@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import ProductCard from "../components/ProductCard.jsx";
-import DailyFortune from "../components/DailyFortune.jsx";
 
 export default function Home() {
   const [categories, setCategories] = useState([]);
@@ -8,6 +8,7 @@ export default function Home() {
   const [activeCategory, setActiveCategory] = useState("all");
   const [loading, setLoading] = useState(true);
   const productsSectionRef = useRef(null);
+  const navigate = useNavigate();
 
   useEffect(() => {
     fetch(`/api/products?category=${activeCategory}`)
@@ -19,10 +20,6 @@ export default function Home() {
       })
       .catch(() => setLoading(false));
   }, [activeCategory]);
-
-  function scrollToProducts() {
-    productsSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-  }
 
   return (
     <div className="pb-6">
@@ -36,9 +33,21 @@ export default function Home() {
         />
       </div>
 
-      {/* 신년운세 무료 섹션 */}
-      <div className="pt-5" id="section-fortune">
-        <DailyFortune onScrollToProducts={scrollToProducts} />
+      {/* 관상 재물운 무료 체험 배너 */}
+      <div className="pt-5 px-4" id="section-fortune">
+        <button
+          onClick={() => navigate("/free-gwansang")}
+          className="w-full rounded-2xl overflow-hidden border border-yellow-400/30 bg-gradient-to-br from-yellow-900/30 via-purple-900/20 to-gray-900 flex items-center justify-between px-4 py-4 text-left"
+        >
+          <div className="flex items-center gap-3">
+            <span className="text-2xl">💰</span>
+            <div>
+              <p className="text-sm font-bold text-yellow-300">관상으로 나의 재물운</p>
+              <p className="text-xs text-gray-400">내 얼굴에서 재물운의 신호를 읽어드려요 · 신규회원 무료</p>
+            </div>
+          </div>
+          <span className="text-gray-400 text-lg">›</span>
+        </button>
       </div>
 
       <div className="px-4" id="section-products" ref={productsSectionRef}>
