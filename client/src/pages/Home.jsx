@@ -36,12 +36,12 @@ export default function Home() {
         />
       </div>
 
-      {/* 오늘의 운세 무료 섹션 */}
-      <div className="pt-5">
+      {/* 신년운세 무료 섹션 */}
+      <div className="pt-5" id="section-fortune">
         <DailyFortune onScrollToProducts={scrollToProducts} />
       </div>
 
-      <div className="px-4" ref={productsSectionRef}>
+      <div className="px-4" id="section-products" ref={productsSectionRef}>
         {/* 카테고리 필터 — 줄바꿈으로 한눈에 표시 */}
         <div className="flex flex-wrap gap-2 mb-6">
           {categories.map((cat) => (
