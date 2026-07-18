@@ -11,16 +11,6 @@ function IconHome({ active }) {
   );
 }
 
-function IconFortune({ active }) {
-  return (
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={active ? "#f59e0b" : "#9ca3af"} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-      <circle cx="12" cy="12" r="9" />
-      <path d="M12 3c0 4.5-2 7-2 9s2 4.5 2 9" />
-      <path d="M3 12c4.5 0 7 2 9 2s4.5-2 9-2" />
-      <circle cx="12" cy="12" r="2" fill={active ? "#f59e0b" : "#9ca3af"} stroke="none" />
-    </svg>
-  );
-}
 
 function IconShop({ active }) {
   return (
@@ -74,15 +64,6 @@ export default function BottomNav() {
           홈
         </Link>
 
-        {/* 신년운세 */}
-        <button
-          onClick={() => scrollToSection("section-fortune")}
-          className="flex flex-col items-center gap-1 px-3 py-1 text-xs text-gray-400"
-        >
-          <IconFortune active={false} />
-          신년운세
-        </button>
-
         {/* 상품 */}
         <button
           onClick={() => scrollToSection("section-products")}
@@ -98,7 +79,7 @@ export default function BottomNav() {
           className={`flex flex-col items-center gap-1 px-3 py-1 text-xs ${isMyPage ? "text-yellow-400" : "text-gray-400"}`}
         >
           <IconMy active={isMyPage} />
-          MY
+          마이페이지
         </Link>
 
       </div>
