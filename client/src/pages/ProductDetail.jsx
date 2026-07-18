@@ -19,9 +19,17 @@ export default function ProductDetail() {
     <div className="px-4 pt-6">
       <Link to="/" className="text-gray-400 text-sm">← 뒤로</Link>
 
-      <div className="mt-4 aspect-[4/3] rounded-2xl bg-gradient-to-br from-brand-900 to-[#1a1220] flex items-center justify-center border border-white/10">
-        <span className="text-5xl">🔮</span>
-      </div>
+      {product.thumbnail ? (
+        <img
+          src={product.thumbnail}
+          alt={product.title}
+          className="mt-4 w-full aspect-[4/3] object-cover rounded-2xl border border-white/10"
+        />
+      ) : (
+        <div className="mt-4 aspect-[4/3] rounded-2xl bg-gradient-to-br from-brand-900 to-[#1a1220] flex items-center justify-center border border-white/10">
+          <span className="text-5xl">🔮</span>
+        </div>
+      )}
 
       <span className="inline-block text-xs px-2 py-0.5 rounded-full bg-brand-500/20 text-brand-400 mt-4">
         {product.tag}
