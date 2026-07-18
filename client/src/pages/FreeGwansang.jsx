@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 
 const BENEFITS = [
   { icon: "💰", title: "재물운 키워드 3가지", desc: "내 얼굴에서 읽히는 재물운의 핵심 신호" },
@@ -9,9 +9,17 @@ const BENEFITS = [
 
 export default function FreeGwansang() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const [state, setState] = useState("loading"); // loading | landing | upload | used
 
+  const refCode = searchParams.get("ref");
+
   useEffect(() => {
+    // referral 코드가 URL에 있으면 sessionStorage에 저장
+    if (refCode) {
+      sessionStorage.setItem("gwansangRefCode", refCode);
+    }
+
     const signedUp = localStorage.getItem("gwansangSignedUp");
     const used = localStorage.getItem("gwansangFreeUsed");
 
@@ -23,7 +31,7 @@ export default function FreeGwansang() {
     } else {
       setState("landing");
     }
-  }, [navigate]);
+  }, [navigate, refCode]);
 
   if (state === "loading") return null;
 
@@ -81,6 +89,11 @@ export default function FreeGwansang() {
     );
   }
 
+  const isReferred = !!(refCode || sessionStorage.getItem("gwansangRefCode"));
+  const signupUrl = isReferred
+    ? `/signup?from=gwansang&ref=${refCode || sessionStorage.getItem("gwansangRefCode")}`
+    : "/signup?from=gwansang";
+
   // 랜딩 페이지 (미가입)
   return (
     <div className="pb-24 relative">
@@ -103,6 +116,19 @@ export default function FreeGwansang() {
       </button>
 
       <div className="px-5 pt-6">
+        {/* 친구 추천 배너 */}
+        {isReferred && (
+          <div className="bg-gradient-to-br from-indigo-900/40 to-purple-900/20 border border-indigo-400/30 rounded-2xl px-4 py-4 mb-5 flex items-start gap-3">
+            <span className="text-2xl">🎁</span>
+            <div>
+              <p className="text-sm font-bold text-indigo-200 mb-0.5">친구가 보내준 혜택이에요!</p>
+              <p className="text-xs text-gray-400 leading-relaxed">
+                지금 가입하면 <span className="text-indigo-300 font-semibold">무료 관상 분석</span> + <span className="text-indigo-300 font-semibold">유료 리포트 10% 쿠폰</span>을 받을 수 있어요.
+              </p>
+            </div>
+          </div>
+        )}
+
         {/* 타이틀 */}
         <div className="flex items-center gap-2 mb-1">
           <span className="text-xs bg-yellow-400/20 text-yellow-300 border border-yellow-400/30 px-2 py-0.5 rounded-full">
@@ -141,10 +167,10 @@ export default function FreeGwansang() {
 
         {/* CTA */}
         <button
-          onClick={() => navigate("/signup?from=gwansang")}
+          onClick={() => navigate(signupUrl)}
           className="w-full py-4 rounded-2xl bg-gradient-to-r from-yellow-500 to-amber-500 text-gray-900 font-bold text-base shadow-lg shadow-yellow-500/20"
         >
-          신규회원 가입하고 무료로 보기 →
+          {isReferred ? "친구 혜택 받고 무료로 보기 →" : "신규회원 가입하고 무료로 보기 →"}
         </button>
         <p className="text-center text-xs text-gray-500 mt-3">
           회원가입 후 관상 사진 1장 업로드만으로 분석 완료
