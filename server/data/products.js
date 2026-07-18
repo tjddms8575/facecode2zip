@@ -21,6 +21,19 @@ export const products = [
 
   // ── 사주 ──────────────────────────────────────────
   {
+    id: "annual-fortune",
+    engine: "saju",
+    category: "saju",
+    tag: "사주",
+    title: "올해의 운세",
+    subtitle: "2026년, 나에게 찾아올 기회와 조심할 시기를 미리 알아보세요",
+    cta: "올해 운세 지금 보기",
+    requiresPhoto: false,
+    requiresBirth: true,
+    requiresPartner: false,
+    price: 9900,
+  },
+  {
     id: "saju-lifetime",
     engine: "saju",
     category: "saju",

@@ -9,6 +9,8 @@ import PaymentFail from "./pages/PaymentFail.jsx";
 import Loading from "./pages/Loading.jsx";
 import Report from "./pages/Report.jsx";
 import MyPage from "./pages/MyPage.jsx";
+import FreeGwansang from "./pages/FreeGwansang.jsx";
+import Signup from "./pages/Signup.jsx";
 
 export default function App() {
   return (
@@ -23,6 +25,8 @@ export default function App() {
         <Route path="/loading" element={<Loading />} />
         <Route path="/report/:reportId" element={<Report />} />
         <Route path="/mypage" element={<MyPage />} />
+        <Route path="/free-gwansang" element={<FreeGwansang />} />
+        <Route path="/signup" element={<Signup />} />
       </Routes>
       <BottomNav />
     </div>
