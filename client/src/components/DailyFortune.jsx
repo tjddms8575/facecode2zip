@@ -1,4 +1,5 @@
 import { useState, useRef } from "react";
+import { getFortuneId } from "../lib/fortuneId";
 
 const SECTION_META = [
   { key: "종합운", icon: "✨", color: "from-violet-500/20 to-purple-500/10 border-violet-500/30" },
@@ -42,7 +43,10 @@ export default function DailyFortune({ onScrollToProducts }) {
     try {
       const res = await fetch("/api/free-fortune", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "X-Fortune-ID": getFortuneId(),
+        },
         body: JSON.stringify({ name: form.name.trim(), birthDate, gender: form.gender }),
       });
       const data = await res.json();
