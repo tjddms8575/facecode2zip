@@ -31,7 +31,7 @@ router.post("/", optionalAuth, upload.single("photo"), async (req, res) => {
     }
 
     // 1회 사용 제한 체크
-    const { allowed } = checkAndMarkGwansang(fingerprint, ip);
+    const { allowed } = await checkAndMarkGwansang(fingerprint, ip);
     if (!allowed) {
       return res.status(429).json({ error: "무료 관상 재물운 분석은 1회만 사용하실 수 있어요." });
     }
@@ -127,7 +127,7 @@ router.post("/", optionalAuth, upload.single("photo"), async (req, res) => {
   } catch (err) {
     // 분석 실패 시 사용 표시 롤백
     if (marked) {
-      rollbackGwansang(fingerprint, ip);
+      await rollbackGwansang(fingerprint, ip);
     }
     console.error("관상 재물운 처리 오류:", err);
     res.status(500).json({ error: "분석 중 오류가 발생했습니다. 다시 시도해주세요." });
