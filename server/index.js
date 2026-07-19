@@ -10,6 +10,7 @@ import fortuneRouter from "./routes/fortune.js";
 import gwansangRouter from "./routes/gwansang.js";
 import referralRouter from "./routes/referral.js";
 import authRouter from "./routes/auth.js";
+import myRouter from "./routes/my.js";
 
 dotenv.config();
 
@@ -29,6 +30,7 @@ app.use("/api/free-fortune", fortuneRouter);
 app.use("/api/gwansang-free", gwansangRouter);
 app.use("/api/referral", referralRouter);
 app.use("/api/auth", authRouter);
+app.use("/api/my", myRouter);
 
 app.get("/api/health", (req, res) => {
   res.json({ status: "ok", service: "facecode2-server" });
