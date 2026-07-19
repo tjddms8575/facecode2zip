@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useSearchParams, useNavigate } from "react-router-dom";
 import ProductCard from "../components/ProductCard.jsx";
 
 export default function ShopPage() {
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
   const activeCategory = searchParams.get("category") || "all";
 
   const [categories, setCategories] = useState([]);
@@ -24,9 +25,9 @@ export default function ShopPage() {
 
   function handleCategoryClick(key) {
     if (key === "all") {
-      setSearchParams({});
+      navigate("/shop");
     } else {
-      setSearchParams({ category: key });
+      navigate(`/shop?category=${key}`);
     }
   }
 
