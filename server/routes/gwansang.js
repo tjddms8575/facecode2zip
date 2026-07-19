@@ -2,6 +2,8 @@ import { Router } from "express";
 import multer from "multer";
 import Anthropic from "@anthropic-ai/sdk";
 import { checkAndMarkGwansang, rollbackGwansang } from "../data/gwansangLimitStore.js";
+import { saveGwansangResult } from "../data/gwansangResultStore.js";
+import { optionalAuth } from "../middleware/authMiddleware.js";
 
 const router = Router();
 const upload = multer({
@@ -18,7 +20,7 @@ const upload = multer({
 const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
 
 // POST /api/gwansang-free
-router.post("/", upload.single("photo"), async (req, res) => {
+router.post("/", optionalAuth, upload.single("photo"), async (req, res) => {
   const ip = req.ip || "unknown";
   const fingerprint = req.headers["x-fortune-id"] || "";
   let marked = false;
@@ -112,6 +114,14 @@ router.post("/", upload.single("photo"), async (req, res) => {
         "종합 재물운 평가": "전반적으로 재물을 모으고 유지하는 데 유리한 관상입니다. 눈매에 생기가 있어 기회를 포착하는 직관력이 뛰어나며, 귀의 형태로 보아 장기적인 자산 형성에 적합한 기질을 타고났습니다. 다만 재물이 크게 들어오는 시기에 과감한 투자보다 안정적 저축을 병행하는 전략이 길게 보면 더 이롭습니다. 꾸준함이 곧 당신의 재물 무기입니다.",
       };
     }
+
+    // 결과를 서버에 저장 (마이페이지 히스토리 + 로그인 후 이관용)
+    saveGwansangResult({
+      anonymousId: fingerprint || null,
+      userId: req.userId || null,
+      sections,
+      isMock,
+    });
 
     res.json({ sections, isMock });
   } catch (err) {

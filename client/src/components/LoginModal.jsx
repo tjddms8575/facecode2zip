@@ -1,3 +1,5 @@
+import { getFortuneId } from "../lib/fortuneId.js";
+
 /**
  * LoginModal — 결제/저장 시점에 카카오 로그인을 유도하는 모달.
  *
@@ -6,6 +8,9 @@
  *  onClose       () => void
  *  reason        string   — 로그인이 필요한 이유 (기본값 제공)
  *  returnTo      string   — 로그인 완료 후 돌아올 경로 (기본: 현재 경로)
+ *
+ * anonymousId는 내부에서 getFortuneId()로 직접 읽어
+ * 서버 측 nonce 쿠키에 포함시킵니다 (별도 prop 불필요).
  */
 export default function LoginModal({
   isOpen,
@@ -16,7 +21,10 @@ export default function LoginModal({
   if (!isOpen) return null;
 
   const redirectUrl = returnTo ?? window.location.pathname + window.location.search;
-  const kakaoLoginUrl = `/api/auth/kakao?returnTo=${encodeURIComponent(redirectUrl)}`;
+  const anonymousId = getFortuneId();
+  const kakaoLoginUrl =
+    `/api/auth/kakao?returnTo=${encodeURIComponent(redirectUrl)}` +
+    `&anonymousId=${encodeURIComponent(anonymousId)}`;
 
   return (
     <div

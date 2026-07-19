@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { getCustomerKey } from "../lib/customerKey.js";
+import { getFortuneId } from "../lib/fortuneId.js";
 
 export default function InputForm() {
   const { id } = useParams();
@@ -55,7 +56,11 @@ export default function InputForm() {
 
       // 결제 대기 상태의 주문을 먼저 생성합니다. 결제가 확정되기 전까지는
       // AI 리포트를 생성하지 않습니다 (결제 없이 무료로 이용되는 것을 방지).
-      const res = await fetch("/api/orders", { method: "POST", body: formData });
+      const res = await fetch("/api/orders", {
+        method: "POST",
+        headers: { "x-fortune-id": getFortuneId() },
+        body: formData,
+      });
       if (!res.ok) {
         const errData = await res.json().catch(() => ({}));
         throw new Error(errData.error || "주문 생성 실패");

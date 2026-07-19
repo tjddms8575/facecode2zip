@@ -2,6 +2,10 @@ import { Router } from "express";
 import crypto from "crypto";
 import jwt from "jsonwebtoken";
 import { findOrCreateByKakao, findById, publicProfile } from "../data/userStore.js";
+import orderStore from "../data/orderStore.js";
+import reportStore from "../data/reportStore.js";
+import { migrateGwansangByAnonymous } from "../data/gwansangResultStore.js";
+import { requireAuth } from "../middleware/authMiddleware.js";
 
 const router = Router();
 
@@ -66,25 +70,30 @@ function requireConfig(req, res, next) {
 // ── GET /api/auth/kakao — 카카오 인가 URL로 리다이렉트 ────────────────────
 router.get("/kakao", requireConfig, (req, res) => {
   const returnTo = safeReturnTo(req.query.returnTo);
+  // anonymousId는 서버가 nonce 쿠키에 보관 — 콜백에서만 읽으므로 클라이언트 위조 불가
+  const anonymousId = typeof req.query.anonymousId === "string"
+    ? req.query.anonymousId.slice(0, 128) // 길이 제한만 적용
+    : null;
 
-  // CSRF 방지: 랜덤 nonce 생성 → 쿠키에 저장 → state에 포함
+  // CSRF 방지: 랜덤 nonce + anonymousId를 함께 단기 쿠키(httpOnly)에 저장
   const nonce = crypto.randomBytes(16).toString("hex");
-  const statePayload = Buffer.from(JSON.stringify({ nonce, returnTo })).toString("base64url");
-
-  // nonce를 서명된 단기 쿠키에 저장 (5분 유효)
-  res.cookie(CSRF_COOKIE, nonce, {
+  const noncePayload = { nonce, returnTo, anonymousId };
+  res.cookie(CSRF_COOKIE, Buffer.from(JSON.stringify(noncePayload)).toString("base64url"), {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
     maxAge: 5 * 60 * 1000,
   });
 
+  // state에는 nonce만 포함 (쿠키와 대조 검증용)
+  const state = nonce;
+
   const redirectUri = getRedirectUri(req);
   const params = new URLSearchParams({
     client_id: KAKAO_CLIENT_ID,
     redirect_uri: redirectUri,
     response_type: "code",
-    state: statePayload,
+    state,
   });
   res.redirect(`https://kauth.kakao.com/oauth/authorize?${params}`);
 });
@@ -97,20 +106,23 @@ router.get("/kakao/callback", requireConfig, async (req, res) => {
     return res.redirect(`/?auth=fail&reason=${encodeURIComponent(error || "no_code")}`);
   }
 
-  // 1. state 디코딩
-  let nonce, returnTo;
+  // 1. CSRF nonce 쿠키 읽기 (httpOnly → 클라이언트가 위조 불가)
+  const rawCookie = req.cookies?.[CSRF_COOKIE];
+  res.clearCookie(CSRF_COOKIE); // nonce는 일회용
+  if (!rawCookie) return res.redirect("/?auth=fail&reason=csrf_missing");
+
+  let savedNonce, returnTo, anonymousId;
   try {
-    const decoded = JSON.parse(Buffer.from(state, "base64url").toString());
-    nonce = decoded.nonce;
-    returnTo = safeReturnTo(decoded.returnTo);
+    const parsed = JSON.parse(Buffer.from(rawCookie, "base64url").toString());
+    savedNonce = parsed.nonce;
+    returnTo = safeReturnTo(parsed.returnTo);
+    anonymousId = parsed.anonymousId || null;
   } catch {
-    return res.redirect("/?auth=fail&reason=invalid_state");
+    return res.redirect("/?auth=fail&reason=invalid_csrf_cookie");
   }
 
-  // 2. CSRF nonce 검증: 쿠키와 비교
-  const savedNonce = req.cookies?.[CSRF_COOKIE];
-  res.clearCookie(CSRF_COOKIE); // nonce는 일회용
-  if (!savedNonce || savedNonce !== nonce) {
+  // 2. nonce 검증: state(공개) vs 쿠키(서버 보관) 비교
+  if (!savedNonce || state !== savedNonce) {
     return res.redirect("/?auth=fail&reason=csrf_mismatch");
   }
 
@@ -157,7 +169,24 @@ router.get("/kakao/callback", requireConfig, async (req, res) => {
     const user = findOrCreateByKakao(kakaoId, kakaoProfile);
     issueCookie(res, user);
 
-    // 6. 원래 경로로 복귀 (안전하게 검증된 returnTo 사용)
+    // 6. 비회원 세션 자동 이관 (anonymousId는 서버 측 nonce 쿠키에서 읽음 — 클라이언트 위조 불가)
+    if (anonymousId) {
+      let migratedOrders = 0;
+      for (const order of orderStore.values()) {
+        if (order.anonymousId === anonymousId && !order.userId) {
+          order.userId = user.id;
+          migratedOrders++;
+          if (order.reportId) {
+            const report = reportStore.get(order.reportId);
+            if (report && !report.userId) report.userId = user.id;
+          }
+        }
+      }
+      const migratedGwansang = migrateGwansangByAnonymous(anonymousId, user.id);
+      console.log(`[auth] migrate: orders=${migratedOrders}, gwansang=${migratedGwansang} for user=${user.id}`);
+    }
+
+    // 7. 원래 경로로 복귀 (안전하게 검증된 returnTo 사용)
     const dest = returnTo.includes("?")
       ? `${returnTo}&auth=success`
       : `${returnTo}?auth=success`;
@@ -189,6 +218,42 @@ router.get("/me", (req, res) => {
 router.post("/logout", (req, res) => {
   res.clearCookie(COOKIE_NAME, { httpOnly: true, sameSite: "lax" });
   res.json({ ok: true });
+});
+
+// ── POST /api/auth/migrate-session ────────────────────────────────────────
+// 비회원 anonymousId(fortuneId)에 연결된 주문·리포트·관상 결과를 로그인 userId로 이관.
+router.post("/migrate-session", requireAuth, (req, res) => {
+  const userId = req.userId;
+  const { anonymousId } = req.body;
+
+  if (!anonymousId || typeof anonymousId !== "string") {
+    return res.status(400).json({ error: "anonymousId가 필요합니다." });
+  }
+
+  let migratedOrders = 0;
+  let migratedReports = 0;
+
+  // 주문 이관
+  for (const order of orderStore.values()) {
+    if (order.anonymousId === anonymousId && !order.userId) {
+      order.userId = userId;
+      migratedOrders++;
+
+      // 해당 주문의 리포트도 이관
+      if (order.reportId) {
+        const report = reportStore.get(order.reportId);
+        if (report && !report.userId) {
+          report.userId = userId;
+          migratedReports++;
+        }
+      }
+    }
+  }
+
+  // 무료 관상 분석 결과 이관
+  const migratedGwansang = migrateGwansangByAnonymous(anonymousId, userId);
+
+  res.json({ ok: true, migratedOrders, migratedReports, migratedGwansang });
 });
 
 export default router;

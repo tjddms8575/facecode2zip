@@ -1,10 +1,15 @@
 import { useEffect, useState } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
+import useAuth from "../hooks/useAuth.js";
+import LoginModal from "../components/LoginModal.jsx";
 
 export default function ProductDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const { user } = useAuth();
+
   const [product, setProduct] = useState(null);
+  const [showLoginModal, setShowLoginModal] = useState(false);
 
   useEffect(() => {
     fetch(`/api/products/${id}`)
@@ -13,11 +18,19 @@ export default function ProductDetail() {
       .catch(() => {});
   }, [id]);
 
+  function handlePurchaseClick() {
+    if (!user) {
+      setShowLoginModal(true);
+    } else {
+      navigate(`/products/${id}/form`);
+    }
+  }
+
   if (!product) return <div className="p-6 text-sm text-gray-400">불러오는 중...</div>;
 
   return (
-    <div className="px-4 pt-6">
-      <Link to="/" className="text-gray-400 text-sm">← 뒤로</Link>
+    <div className="px-4 pt-6 pb-24">
+      <Link to="/shop" className="text-gray-400 text-sm">← 뒤로</Link>
 
       {product.thumbnail ? (
         <img
@@ -47,11 +60,19 @@ export default function ProductDetail() {
       </div>
 
       <button
-        onClick={() => navigate(`/products/${product.id}/form`)}
+        onClick={handlePurchaseClick}
         className="w-full mt-6 bg-brand-500 hover:bg-brand-600 transition py-4 rounded-xl font-bold"
       >
         {product.cta}
       </button>
+
+      {/* returnTo: 로그인 후 InputForm으로 바로 이동 (세션 이관은 서버 콜백에서 자동 처리) */}
+      <LoginModal
+        isOpen={showLoginModal}
+        onClose={() => setShowLoginModal(false)}
+        reason="결과를 저장하고 결제를 진행하려면 로그인이 필요해요."
+        returnTo={`/products/${id}/form`}
+      />
     </div>
   );
 }

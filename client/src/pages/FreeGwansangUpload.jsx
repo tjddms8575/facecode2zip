@@ -1,5 +1,6 @@
 import { useState, useRef, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
+import { getFortuneId } from "../lib/fortuneId.js";
 
 export default function FreeGwansangUpload() {
   const navigate = useNavigate();
@@ -37,7 +38,7 @@ export default function FreeGwansangUpload() {
       const formData = new FormData();
       formData.append("photo", file);
 
-      const fingerprint = localStorage.getItem("fortuneId") || "";
+      const fingerprint = getFortuneId();
       const res = await fetch("/api/gwansang-free", {
         method: "POST",
         headers: {

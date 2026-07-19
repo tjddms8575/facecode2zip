@@ -1,6 +1,8 @@
 import { Router } from "express";
 import orderStore from "../data/orderStore.js";
+import reportStore from "../data/reportStore.js";
 import { generateReport } from "../services/reportGenerator.js";
+import { optionalAuth } from "../middleware/authMiddleware.js";
 
 const router = Router();
 
@@ -13,7 +15,7 @@ const TOSS_CONFIRM_URL = "https://api.tosspayments.com/v1/payments/confirm";
 // { paymentType, amount, orderId, paymentKey } 쿼리 파라미터와 함께 리다이렉트됩니다.
 // 이 값들을 그대로 이 엔드포인트에 넘기면, 서버가 금액을 검증하고
 // 토스 결제 승인 API를 호출해 실제로 결제를 확정합니다.
-router.post("/confirm", async (req, res) => {
+router.post("/confirm", optionalAuth, async (req, res) => {
   try {
     const { orderId, paymentKey, amount } = req.body;
 
@@ -85,6 +87,12 @@ router.post("/confirm", async (req, res) => {
     order.reportId = reportId;
     order.reportText = reportText;
     order.paymentKey = paymentKey;
+    // 로그인 사용자면 order와 report에 userId 태깅
+    if (req.userId) {
+      order.userId = req.userId;
+      const report = reportStore.get(reportId);
+      if (report) report.userId = req.userId;
+    }
     // 결제 확정 후에는 얼굴 사진 원본을 메모리에서 파기 (개인정보 최소 보관 원칙)
     order.photoBuffer = null;
 
