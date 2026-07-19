@@ -51,6 +51,9 @@ router.post("/", upload.single("photo"), async (req, res) => {
       sajuData,
       customerKey: customerKey || null,
       amount: product.price, // 서버가 신뢰하는 유일한 금액 소스
+      // 비회원 세션 연결용 — 로그인 후 이관(migrate)에 사용
+      anonymousId: req.headers["x-fortune-id"] || null,
+      userId: null, // 로그인 후 migrate-session 또는 결제 confirm 시 채워짐
       status: "pending",
       createdAt: new Date().toISOString()
     };
