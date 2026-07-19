@@ -1,10 +1,13 @@
 import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import ProductCard from "../components/ProductCard.jsx";
 
 export default function ShopPage() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const activeCategory = searchParams.get("category") || "all";
+
   const [categories, setCategories] = useState([]);
   const [products, setProducts] = useState([]);
-  const [activeCategory, setActiveCategory] = useState("all");
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -18,6 +21,14 @@ export default function ShopPage() {
       })
       .catch(() => setLoading(false));
   }, [activeCategory]);
+
+  function handleCategoryClick(key) {
+    if (key === "all") {
+      setSearchParams({});
+    } else {
+      setSearchParams({ category: key });
+    }
+  }
 
   return (
     <div className="pb-6">
@@ -33,7 +44,7 @@ export default function ShopPage() {
           {categories.map((cat) => (
             <button
               key={cat.key}
-              onClick={() => setActiveCategory(cat.key)}
+              onClick={() => handleCategoryClick(cat.key)}
               className={`px-3 py-1.5 rounded-full text-sm border transition ${
                 activeCategory === cat.key
                   ? "bg-brand-500 border-brand-500 text-white"
