@@ -81,8 +81,50 @@ router.get("/:orderId", (req, res) => {
     orderId: order.id,
     orderName: order.product.title,
     amount: order.amount,
+    originalAmount: order.originalAmount || order.amount,
+    couponCode: order.couponCode || null,
     status: order.status,
     thumbnail: order.product.thumbnail || null
+  });
+});
+
+// POST /api/orders/:orderId/apply-coupon
+// body: { couponCode }
+// 쿠폰 코드를 검증하고 주문 금액에 할인을 적용합니다.
+// 서버가 금액을 직접 조정하므로 클라이언트 위변조를 방지합니다.
+const VALID_COUPONS = {
+  FRIEND10: { discountPercent: 10, description: "추천인 쿠폰 10% 할인" }
+};
+
+router.post("/:orderId/apply-coupon", (req, res) => {
+  const order = orderStore.get(req.params.orderId);
+  if (!order) return res.status(404).json({ error: "주문을 찾을 수 없습니다." });
+
+  if (order.status !== "pending") {
+    return res.status(400).json({ error: "이미 처리된 주문에는 쿠폰을 적용할 수 없습니다." });
+  }
+
+  const { couponCode } = req.body || {};
+  if (!couponCode) return res.status(400).json({ error: "쿠폰 코드를 입력해주세요." });
+
+  const coupon = VALID_COUPONS[couponCode.trim().toUpperCase()];
+  if (!coupon) return res.status(400).json({ error: "유효하지 않은 쿠폰 코드입니다." });
+
+  // 원래 금액을 보존하고 할인 적용
+  const originalAmount = order.originalAmount || order.amount;
+  const discountAmount = Math.floor(originalAmount * coupon.discountPercent / 100);
+  const discountedAmount = originalAmount - discountAmount;
+
+  order.originalAmount = originalAmount;
+  order.amount = discountedAmount;
+  order.couponCode = couponCode.trim().toUpperCase();
+
+  res.json({
+    originalAmount,
+    discountAmount,
+    discountedAmount,
+    discountPercent: coupon.discountPercent,
+    description: coupon.description
   });
 });
 

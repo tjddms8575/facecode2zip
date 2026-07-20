@@ -175,6 +175,20 @@ export const products = [
     thumbnail: "/thumbnails/premium-saju-combo.jpg",
     crossSell: [],
     upsell: null,
+    includedSections: [
+      "관상 분석",
+      "나의 사주팔자 & 상세분석",
+      "일주 분석",
+      "심성 분석",
+      "십이운성 분석",
+      "신살 분석",
+      "귀인 분석",
+      "재물운",
+      "건강운",
+      "대운",
+      "연운과 삼재",
+      "질문에 대한 답변 (종합 메시지)",
+    ],
   }
 ];
 

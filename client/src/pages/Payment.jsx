@@ -15,19 +15,48 @@ export default function Payment() {
   const [widgets, setWidgets] = useState(null);
   const [ready, setReady] = useState(false);
   const [error, setError] = useState(null);
-  const paymentMethodRef = useRef(null);
+
+  // 쿠폰 관련 상태
+  const [couponCode, setCouponCode] = useState("");
+  const [couponApplied, setCouponApplied] = useState(null); // { discountAmount, discountedAmount, discountPercent, description }
+  const [couponError, setCouponError] = useState(null);
+  const [couponLoading, setCouponLoading] = useState(false);
 
   // 주문 정보 확보
   useEffect(() => {
-    if (orderInfo) return;
+    if (orderInfo) {
+      // 이미 서버에서 쿠폰이 적용된 경우 반영
+      if (orderInfo.couponCode && !couponApplied) {
+        setCouponCode(orderInfo.couponCode);
+      }
+      return;
+    }
     fetch(`/api/orders/${orderId}`)
       .then((res) => res.json())
       .then((data) => {
         if (data.error) throw new Error(data.error);
-        setOrderInfo({ orderName: data.orderName, amount: data.amount, thumbnail: data.thumbnail || null });
+        setOrderInfo({
+          orderName: data.orderName,
+          amount: data.amount,
+          originalAmount: data.originalAmount || data.amount,
+          thumbnail: data.thumbnail || null,
+          couponCode: data.couponCode || null
+        });
+        if (data.couponCode) {
+          setCouponCode(data.couponCode);
+        }
       })
       .catch((err) => setError(err.message));
   }, [orderId, orderInfo]);
+
+  // localStorage에서 추천인 쿠폰 자동 불러오기
+  useEffect(() => {
+    if (couponCode) return; // 이미 입력된 경우 덮어쓰지 않음
+    const savedCoupon = localStorage.getItem("gwansangReferralCoupon");
+    if (savedCoupon) {
+      setCouponCode(savedCoupon);
+    }
+  }, []);
 
   // 위젯 초기화 + 렌더링
   useEffect(() => {
@@ -42,7 +71,6 @@ export default function Payment() {
     (async () => {
       try {
         const tossPayments = await loadTossPayments(TOSS_CLIENT_KEY);
-        // 회원 시스템이 없다면 ANONYMOUS를, 있다면 getCustomerKey() 대신 실제 유저 ID를 사용하세요.
         const widgetInstance = tossPayments.widgets({ customerKey: getCustomerKey() || ANONYMOUS });
 
         await widgetInstance.setAmount({ currency: "KRW", value: orderInfo.amount });
@@ -67,12 +95,43 @@ export default function Payment() {
     };
   }, [orderInfo]);
 
+  async function handleApplyCoupon() {
+    if (!couponCode.trim()) return;
+    setCouponError(null);
+    setCouponLoading(true);
+    try {
+      const res = await fetch(`/api/orders/${orderId}/apply-coupon`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ couponCode: couponCode.trim() })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setCouponError(data.error || "쿠폰 적용에 실패했어요.");
+        return;
+      }
+      // 서버에서 할인된 금액으로 업데이트
+      setCouponApplied(data);
+      setOrderInfo((prev) => ({ ...prev, amount: data.discountedAmount }));
+      // Toss 위젯 금액도 업데이트
+      if (widgets) {
+        await widgets.setAmount({ currency: "KRW", value: data.discountedAmount });
+      }
+    } catch (err) {
+      setCouponError("쿠폰 적용 중 오류가 발생했어요.");
+    } finally {
+      setCouponLoading(false);
+    }
+  }
+
   async function handlePay() {
     if (!widgets) return;
     setError(null);
     try {
-      // Redirect 방식: 성공/실패 시 브라우저가 successUrl/failUrl로 이동합니다.
-      // 결제 요청 시 넘긴 orderId, amount는 successUrl 쿼리 파라미터로 그대로 돌아옵니다.
+      // 쿠폰이 적용된 경우 결제 전에 localStorage에서 제거
+      if (couponApplied) {
+        localStorage.removeItem("gwansangReferralCoupon");
+      }
       await widgets.requestPayment({
         orderId,
         orderName: orderInfo.orderName,
@@ -80,7 +139,6 @@ export default function Payment() {
         failUrl: `${window.location.origin}/payment/fail`
       });
     } catch (err) {
-      // 사용자가 결제창을 닫는 등 UserCancelError는 정상적인 흐름이라 에러로 표시하지 않음
       if (err?.code !== "USER_CANCEL") {
         setError(err?.message || "결제 요청 중 오류가 발생했어요.");
       }
@@ -99,6 +157,9 @@ export default function Payment() {
   if (!orderInfo) {
     return <div className="p-6 text-sm text-gray-400">주문 정보를 불러오는 중...</div>;
   }
+
+  const displayAmount = couponApplied ? couponApplied.discountedAmount : orderInfo.amount;
+  const originalAmount = couponApplied ? couponApplied.originalAmount : null;
 
   return (
     <div className="px-4 pt-6">
@@ -122,6 +183,42 @@ export default function Payment() {
         </>
       )}
 
+      {/* 쿠폰 코드 입력 */}
+      <div className="mb-5 bg-[#1a1220] rounded-xl p-4 border border-white/10">
+        <p className="text-sm font-semibold text-white mb-2">쿠폰 코드</p>
+        {couponApplied ? (
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-sm text-green-400 font-medium">✓ {couponApplied.description}</p>
+              <p className="text-xs text-gray-400 mt-0.5">
+                {originalAmount?.toLocaleString()}원 → <span className="text-white font-bold">{displayAmount.toLocaleString()}원</span>
+                <span className="ml-1 text-green-400">(-{couponApplied.discountAmount.toLocaleString()}원)</span>
+              </p>
+            </div>
+          </div>
+        ) : (
+          <>
+            <div className="flex gap-2">
+              <input
+                type="text"
+                value={couponCode}
+                onChange={(e) => { setCouponCode(e.target.value.toUpperCase()); setCouponError(null); }}
+                placeholder="예: FRIEND10"
+                className="flex-1 bg-[#110d18] border border-white/10 rounded-lg px-3 py-2 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-brand-500"
+              />
+              <button
+                onClick={handleApplyCoupon}
+                disabled={!couponCode.trim() || couponLoading}
+                className="px-4 py-2 bg-brand-500 hover:bg-brand-600 disabled:opacity-50 rounded-lg text-sm font-semibold transition"
+              >
+                {couponLoading ? "..." : "적용"}
+              </button>
+            </div>
+            {couponError && <p className="text-xs text-red-400 mt-1.5">{couponError}</p>}
+          </>
+        )}
+      </div>
+
       <div id="payment-method" className="mb-4" />
       <div id="agreement" className="mb-6" />
 
@@ -130,7 +227,7 @@ export default function Payment() {
         disabled={!ready}
         className="w-full bg-brand-500 hover:bg-brand-600 disabled:opacity-50 transition py-4 rounded-xl font-bold"
       >
-        {orderInfo.amount.toLocaleString()}원 결제하기
+        {displayAmount.toLocaleString()}원 결제하기
       </button>
     </div>
   );

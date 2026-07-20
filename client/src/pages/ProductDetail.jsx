@@ -59,6 +59,20 @@ export default function ProductDetail() {
         </p>
       </div>
 
+      {product.includedSections && product.includedSections.length > 0 && (
+        <div className="mt-6 bg-[#1a1220] rounded-xl p-4 border border-white/10">
+          <h2 className="text-sm font-semibold text-white mb-3">포함 항목</h2>
+          <div className="grid grid-cols-2 gap-2">
+            {product.includedSections.map((section) => (
+              <div key={section} className="flex items-start gap-2 text-sm text-gray-300">
+                <span className="text-brand-400 font-bold mt-0.5">✓</span>
+                <span>{section}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
       <button
         onClick={handlePurchaseClick}
         className="w-full mt-6 bg-brand-500 hover:bg-brand-600 transition py-4 rounded-xl font-bold"
