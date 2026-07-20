@@ -44,7 +44,7 @@ app.get("/api/health", (req, res) => {
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const clientDist = path.join(__dirname, "../client/dist");
 
-if (process.env.NODE_ENV === "production" && fs.existsSync(clientDist)) {
+if (fs.existsSync(clientDist)) {
   app.use(express.static(clientDist));
   // API 라우트 외 모든 요청 → React SPA index.html
   app.get("*", (req, res) => {
