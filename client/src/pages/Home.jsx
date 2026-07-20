@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import AdBanner from "../components/AdBanner.jsx";
 
 // 블러 처리된 샘플 결과 카드 (호기심 유발용)
 const PREVIEW_CARDS = [
@@ -146,6 +147,11 @@ export default function Home() {
       <p className="text-center text-[11px] text-gray-600 mt-5 px-4">
         🔒 분석 완료 즉시 사진 삭제 · 개인정보 저장 안 함
       </p>
+
+      {/* ── 광고 (홈 하단) ── */}
+      <div className="px-4 mt-6 mb-2">
+        <AdBanner />
+      </div>
     </div>
   );
 }

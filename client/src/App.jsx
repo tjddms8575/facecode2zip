@@ -14,6 +14,7 @@ import FreeGwansang from "./pages/FreeGwansang.jsx";
 import FreeGwansangUpload from "./pages/FreeGwansangUpload.jsx";
 import FreeGwansangResult from "./pages/FreeGwansangResult.jsx";
 import Signup from "./pages/Signup.jsx";
+import PrivacyPolicy from "./pages/PrivacyPolicy.jsx";
 
 export default function App() {
   return (
@@ -33,6 +34,7 @@ export default function App() {
         <Route path="/free-gwansang/upload" element={<FreeGwansangUpload />} />
         <Route path="/free-gwansang/result" element={<FreeGwansangResult />} />
         <Route path="/signup" element={<Signup />} />
+        <Route path="/privacy" element={<PrivacyPolicy />} />
       </Routes>
       <BottomNav />
     </div>
