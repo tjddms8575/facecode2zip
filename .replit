@@ -48,3 +48,8 @@ outputType = "webview"
 [postMerge]
 path = "scripts/post-merge.sh"
 timeoutMs = 120000
+
+[deployment]
+deploymentTarget = "cloudrun"
+build = ["bash", "-c", "cd client && npm install && npm run build"]
+run = ["bash", "-c", "cd server && npm install && node index.js"]

@@ -2,6 +2,9 @@ import express from "express";
 import cors from "cors";
 import cookieParser from "cookie-parser";
 import dotenv from "dotenv";
+import { fileURLToPath } from "url";
+import path from "path";
+import fs from "fs";
 import productsRouter from "./routes/products.js";
 import ordersRouter from "./routes/orders.js";
 import paymentsRouter from "./routes/payments.js";
@@ -36,6 +39,18 @@ app.use("/api/my", myRouter);
 app.get("/api/health", (req, res) => {
   res.json({ status: "ok", service: "facecode2-server" });
 });
+
+// ── 프로덕션: Vite 빌드 정적 파일 서빙 ───────────────────────────────────────
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const clientDist = path.join(__dirname, "../client/dist");
+
+if (process.env.NODE_ENV === "production" && fs.existsSync(clientDist)) {
+  app.use(express.static(clientDist));
+  // API 라우트 외 모든 요청 → React SPA index.html
+  app.get("*", (req, res) => {
+    res.sendFile(path.join(clientDist, "index.html"));
+  });
+}
 
 initGwansangLimitSchema()
   .then(() => {
