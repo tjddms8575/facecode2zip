@@ -19,7 +19,7 @@ import BusinessFooter from "./components/BusinessFooter.jsx";
 
 export default function App() {
   return (
-    <div className="min-h-screen pb-20 max-w-md mx-auto relative">
+    <div className="min-h-screen pb-20 max-w-md mx-auto relative flex flex-col">
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/shop" element={<ShopPage />} />
