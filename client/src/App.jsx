@@ -20,6 +20,7 @@ import BusinessFooter from "./components/BusinessFooter.jsx";
 export default function App() {
   return (
     <div className="min-h-screen pb-20 max-w-md mx-auto relative flex flex-col">
+      <div className="flex-1">
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/shop" element={<ShopPage />} />
@@ -37,6 +38,7 @@ export default function App() {
         <Route path="/signup" element={<Signup />} />
         <Route path="/privacy" element={<PrivacyPolicy />} />
       </Routes>
+      </div>
       <BusinessFooter />
       <BottomNav />
     </div>
