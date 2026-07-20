@@ -1,4 +1,4 @@
-import { Routes, Route } from "react-router-dom";
+import { Routes, Route, useLocation } from "react-router-dom";
 import BottomNav from "./components/BottomNav.jsx";
 import Home from "./pages/Home.jsx";
 import ShopPage from "./pages/ShopPage.jsx";
@@ -18,6 +18,7 @@ import PrivacyPolicy from "./pages/PrivacyPolicy.jsx";
 import BusinessFooter from "./components/BusinessFooter.jsx";
 
 export default function App() {
+  const location = useLocation();
   return (
     <div className="min-h-screen pb-20 max-w-md mx-auto relative flex flex-col">
       <div className="flex-1">
@@ -39,7 +40,7 @@ export default function App() {
         <Route path="/privacy" element={<PrivacyPolicy />} />
       </Routes>
       </div>
-      <BusinessFooter />
+      {location.pathname !== "/mypage" && <BusinessFooter />}
       <BottomNav />
     </div>
   );
