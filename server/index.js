@@ -15,6 +15,7 @@ import referralRouter from "./routes/referral.js";
 import authRouter from "./routes/auth.js";
 import myRouter from "./routes/my.js";
 import { initGwansangLimitSchema } from "./data/gwansangLimitStore.js";
+import { initDb } from "./data/db.js";
 
 dotenv.config();
 
@@ -52,7 +53,7 @@ if (fs.existsSync(clientDist)) {
   });
 }
 
-initGwansangLimitSchema()
+Promise.all([initDb(), initGwansangLimitSchema()])
   .then(() => {
     app.listen(PORT, () => {
       console.log(`[facecode2] 서버 실행 중 - http://localhost:${PORT}`);

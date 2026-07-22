@@ -1,6 +1,7 @@
 import { Router } from "express";
 import orderStore from "../data/orderStore.js";
 import reportStore from "../data/reportStore.js";
+import { pendingPhotos } from "./orders.js";
 import { generateReport } from "../services/reportGenerator.js";
 import { optionalAuth } from "../middleware/authMiddleware.js";
 
@@ -23,7 +24,7 @@ router.post("/confirm", optionalAuth, async (req, res) => {
       return res.status(400).json({ error: "orderId, paymentKey, amount가 모두 필요합니다." });
     }
 
-    const order = orderStore.get(orderId);
+    const order = await orderStore.get(orderId);
     if (!order) {
       return res.status(404).json({ error: "주문을 찾을 수 없습니다." });
     }
@@ -67,12 +68,12 @@ router.post("/confirm", optionalAuth, async (req, res) => {
     } catch (parseErr) {
       // 토스 서버가 JSON이 아닌 응답(네트워크 오류 페이지 등)을 반환한 경우
       console.error("토스페이먼츠 응답 파싱 실패:", parseErr);
-      order.status = "failed";
+      await orderStore.update(orderId, { status: "failed" });
       return res.status(502).json({ error: "결제 서버 응답을 처리할 수 없습니다. 잠시 후 다시 시도해주세요." });
     }
 
     if (!tossRes.ok) {
-      order.status = "failed";
+      await orderStore.update(orderId, { status: "failed" });
       console.error("토스페이먼츠 결제 승인 실패:", tossResult);
       return res.status(tossRes.status).json({
         error: tossResult.message || "결제 승인에 실패했습니다.",
@@ -81,20 +82,34 @@ router.post("/confirm", optionalAuth, async (req, res) => {
     }
 
     // ── 결제 승인 성공 → AI 리포트 생성 ──────────────────────────────
-    const { reportId, reportText, sajuData } = await generateReport(order);
+    // 사진은 메모리에서 임시 보관 중인 pendingPhotos에서 꺼냅니다.
+    const photo = pendingPhotos.get(orderId);
+    const orderWithPhoto = {
+      ...order,
+      photoBuffer: photo?.photoBuffer || null,
+      photoMimeType: photo?.photoMimeType || null,
+    };
 
-    order.status = "confirmed";
-    order.reportId = reportId;
-    order.reportText = reportText;
-    order.paymentKey = paymentKey;
-    // 로그인 사용자면 order와 report에 userId 태깅
-    if (req.userId) {
-      order.userId = req.userId;
-      const report = reportStore.get(reportId);
-      if (report) report.userId = req.userId;
+    const { reportId, reportText, sajuData } = await generateReport(orderWithPhoto);
+
+    const userId = req.userId || null;
+
+    // 주문 상태를 DB에 확정 반영
+    await orderStore.update(orderId, {
+      status: "confirmed",
+      reportId,
+      reportText,
+      paymentKey,
+      userId,
+    });
+
+    // 로그인 사용자면 리포트에도 userId 태깅
+    if (userId) {
+      await reportStore.update(reportId, { userId });
     }
-    // 결제 확정 후에는 얼굴 사진 원본을 메모리에서 파기 (개인정보 최소 보관 원칙)
-    order.photoBuffer = null;
+
+    // 결제 확정 후 사진 원본 파기 (개인정보 최소 보관 원칙)
+    pendingPhotos.delete(orderId);
 
     res.json({ reportId, reportText, sajuData });
   } catch (err) {
