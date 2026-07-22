@@ -60,6 +60,7 @@ router.post("/", upload.single("photo"), async (req, res) => {
       birthDate: birthDate || null,
       birthTime: birthTime || null,
       gender: gender || null,
+      // photo는 DB에 저장하지 않음 — 메모리에만 유지하다가 결제 확정 후 파기
       photoBuffer: req.file ? req.file.buffer : null,
       photoMimeType: req.file ? req.file.mimetype : null,
       sajuData,
@@ -73,10 +74,16 @@ router.post("/", upload.single("photo"), async (req, res) => {
       anonymousId: req.headers["x-fortune-id"] || null,
       userId: null, // 로그인 후 migrate-session 또는 결제 confirm 시 채워짐
       status: "pending",
-      createdAt: new Date().toISOString()
     };
 
-    orderStore.set(orderId, order);
+    // DB에 저장 (photo 제외)
+    await orderStore.set(orderId, order);
+
+    // photo는 결제 확정까지만 필요하므로 in-memory Map에 임시 보관
+    pendingPhotos.set(orderId, {
+      photoBuffer: order.photoBuffer,
+      photoMimeType: order.photoMimeType,
+    });
 
     res.json({
       orderId,
@@ -89,10 +96,14 @@ router.post("/", upload.single("photo"), async (req, res) => {
   }
 });
 
+// 결제 확정 전까지만 필요한 사진을 임시 보관하는 in-memory Map
+// 서버 재시작 시 사라지지만 주문·리포트 데이터는 DB에 보존됩니다.
+export const pendingPhotos = new Map();
+
 // GET /api/orders/:orderId - 결제 페이지에서 주문 정보(금액/상품명) 조회용
 // 사진 원본 등 민감 데이터는 응답에 포함하지 않습니다.
-router.get("/:orderId", (req, res) => {
-  const order = orderStore.get(req.params.orderId);
+router.get("/:orderId", async (req, res) => {
+  const order = await orderStore.get(req.params.orderId);
   if (!order) return res.status(404).json({ error: "주문을 찾을 수 없습니다." });
 
   res.json({
@@ -114,8 +125,8 @@ const VALID_COUPONS = {
   FRIEND10: { discountPercent: 10, description: "추천인 쿠폰 10% 할인" }
 };
 
-router.post("/:orderId/apply-coupon", (req, res) => {
-  const order = orderStore.get(req.params.orderId);
+router.post("/:orderId/apply-coupon", async (req, res) => {
+  const order = await orderStore.get(req.params.orderId);
   if (!order) return res.status(404).json({ error: "주문을 찾을 수 없습니다." });
 
   if (order.status !== "pending") {
@@ -133,9 +144,11 @@ router.post("/:orderId/apply-coupon", (req, res) => {
   const discountAmount = Math.floor(originalAmount * coupon.discountPercent / 100);
   const discountedAmount = originalAmount - discountAmount;
 
-  order.originalAmount = originalAmount;
-  order.amount = discountedAmount;
-  order.couponCode = couponCode.trim().toUpperCase();
+  await orderStore.update(req.params.orderId, {
+    originalAmount,
+    amount: discountedAmount,
+    couponCode: couponCode.trim().toUpperCase(),
+  });
 
   res.json({
     originalAmount,

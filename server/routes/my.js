@@ -1,7 +1,6 @@
 import { Router } from "express";
 import { requireAuth } from "../middleware/authMiddleware.js";
 import orderStore from "../data/orderStore.js";
-import reportStore from "../data/reportStore.js";
 import { getByUser as getGwansangByUser } from "../data/gwansangResultStore.js";
 
 const router = Router();
@@ -10,14 +9,14 @@ const router = Router();
 router.use(requireAuth);
 
 // ── GET /api/my/reports — 로그인 사용자의 전체 분석 결과 (최신순) ───────────
-router.get("/reports", (req, res) => {
+router.get("/reports", async (req, res) => {
   const userId = req.userId;
   const items = [];
 
-  // 1. 유료 리포트 (orderStore → reportStore)
-  for (const order of orderStore.values()) {
-    if (order.userId !== userId || order.status !== "confirmed" || !order.reportId) continue;
-    const report = reportStore.get(order.reportId);
+  // 1. 유료 리포트 (DB에서 사용자별 확정 주문 조회)
+  const orders = await orderStore.getByUserId(userId);
+  for (const order of orders) {
+    if (!order.reportId) continue;
     items.push({
       id: order.reportId,
       type: "paid",
@@ -50,23 +49,19 @@ router.get("/reports", (req, res) => {
 });
 
 // ── GET /api/my/orders — 결제 완료 주문 목록 ─────────────────────────────────
-router.get("/orders", (req, res) => {
+router.get("/orders", async (req, res) => {
   const userId = req.userId;
-  const orders = [];
+  const orders = await orderStore.getByUserId(userId);
 
-  for (const order of orderStore.values()) {
-    if (order.userId !== userId || order.status !== "confirmed") continue;
-    orders.push({
-      orderId: order.id,
-      productTitle: order.product?.title || "주문",
-      amount: order.amount,
-      reportId: order.reportId || null,
-      createdAt: order.createdAt,
-    });
-  }
+  const result = orders.map((order) => ({
+    orderId: order.id,
+    productTitle: order.product?.title || "주문",
+    amount: order.amount,
+    reportId: order.reportId || null,
+    createdAt: order.createdAt,
+  }));
 
-  orders.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
-  res.json({ orders });
+  res.json({ orders: result });
 });
 
 export default router;

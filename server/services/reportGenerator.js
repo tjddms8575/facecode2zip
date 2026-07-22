@@ -52,12 +52,11 @@ export async function generateReport(order) {
     .join("\n");
 
   const reportId = randomUUID();
-  reportStore.set(reportId, {
+  await reportStore.set(reportId, {
     productId: product.id,
     productTitle: product.title,
     sajuData,
     reportText,
-    createdAt: new Date().toISOString()
   });
 
   return { reportId, reportText, sajuData };
