@@ -2,6 +2,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { randomUUID } from "crypto";
 import { formatSajuSummary } from "../data/formatSaju.js";
 import reportStore from "../data/reportStore.js";
+import { calculateCompatibility } from "../data/compatibility.js";
 
 const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
 
@@ -13,13 +14,18 @@ const PREMIUM_PRODUCT_ID = "premium-saju-combo";
  * @returns {Promise<{reportId: string, reportText: string, sajuData: object|null}>}
  */
 export async function generateReport(order) {
-  const { product, sajuData, gender, photoBuffer, photoMimeType } = order;
+  const { product, sajuData, partnerSajuData, gender, photoBuffer, photoMimeType } = order;
 
   const isPremium = product.id === PREMIUM_PRODUCT_ID;
 
+  // 궁합 상품: 두 사주로 오행 궁합 데이터를 미리 계산합니다.
+  const compatibility = (partnerSajuData && sajuData)
+    ? calculateCompatibility(sajuData, partnerSajuData)
+    : null;
+
   const promptText = isPremium
     ? buildPremiumSajuPrompt({ sajuData, gender, hasPhoto: !!photoBuffer })
-    : buildPrompt({ product, sajuData, gender, hasPhoto: !!photoBuffer });
+    : buildPrompt({ product, sajuData, partnerSajuData, compatibility, gender, hasPhoto: !!photoBuffer });
 
   const content = [{ type: "text", text: promptText }];
 
@@ -58,7 +64,7 @@ export async function generateReport(order) {
 }
 
 // ─── 기존 상품용 프롬프트 ────────────────────────────────────────────────────
-function buildPrompt({ product, sajuData, gender, hasPhoto }) {
+function buildPrompt({ product, sajuData, partnerSajuData, compatibility, gender, hasPhoto }) {
   // 주의: 아래 시스템 톤 지침은 반드시 유지하세요.
   // - 확정적 예언/의학적・심리적 진단처럼 서술하지 않기
   // - 재미/참고용 콘텐츠임을 은연중에 유지하는 톤
@@ -77,7 +83,22 @@ function buildPrompt({ product, sajuData, gender, hasPhoto }) {
 
   if (sajuData) {
     sections.push(
-      `\n다음은 이 사람의 실제 계산된 사주 데이터입니다. 이 데이터의 숫자나 간지를 임의로 바꾸지 말고 그대로 근거로 활용해 해석하세요.\n\n${formatSajuSummary(sajuData)}`
+      `\n다음은 본인의 실제 계산된 사주 데이터입니다. 이 데이터의 숫자나 간지를 임의로 바꾸지 말고 그대로 근거로 활용해 해석하세요.\n\n[본인 사주]\n${formatSajuSummary(sajuData)}`
+    );
+  }
+
+  if (partnerSajuData) {
+    sections.push(
+      `\n다음은 상대방의 실제 계산된 사주 데이터입니다. 이 데이터도 임의로 바꾸지 말고 그대로 근거로 활용하세요.\n\n[상대방 사주]\n${formatSajuSummary(partnerSajuData)}`
+    );
+  }
+
+  if (compatibility) {
+    sections.push(
+      `\n[오행 궁합 분석 결과 (계산값 — 그대로 활용하세요)]\n` +
+      `일간 관계: ${compatibility.relationship}\n` +
+      `궁합 요약: ${compatibility.summary}\n` +
+      `합산 오행 분포: ${JSON.stringify(compatibility.combinedFiveElements, null, 0)}`
     );
   }
 

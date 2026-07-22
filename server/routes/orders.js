@@ -14,7 +14,8 @@ const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 8 *
 // 금액(amount)은 절대 클라이언트 입력을 신뢰하지 않고 서버의 product.price를 그대로 사용합니다.
 router.post("/", upload.single("photo"), async (req, res) => {
   try {
-    const { productId, birthDate, birthTime, gender, customerKey } = req.body;
+    const { productId, birthDate, birthTime, gender, customerKey,
+            partnerBirthDate, partnerBirthTime, partnerGender } = req.body;
 
     if (!productId) {
       return res.status(400).json({ error: "productId가 필요합니다." });
@@ -31,11 +32,24 @@ router.post("/", upload.single("photo"), async (req, res) => {
     if (product.requiresBirth && !birthDate) {
       return res.status(400).json({ error: "이 상품은 생년월일이 필요합니다." });
     }
+    if (product.requiresPartner && !partnerBirthDate) {
+      return res.status(400).json({ error: "이 상품은 상대방 생년월일이 필요합니다." });
+    }
 
     // 사주는 결제 전에 미리 계산해둡니다 (결제 확정 시 다시 계산할 필요 없도록).
     let sajuData = null;
     if (product.requiresBirth && birthDate) {
       sajuData = calculateSaju({ birthDate, birthTime, gender });
+    }
+
+    // 궁합 상품: 상대방 사주도 미리 계산합니다.
+    let partnerSajuData = null;
+    if (product.requiresPartner && partnerBirthDate) {
+      partnerSajuData = calculateSaju({
+        birthDate: partnerBirthDate,
+        birthTime: partnerBirthTime || null,
+        gender: partnerGender || "female"
+      });
     }
 
     const orderId = randomUUID();
@@ -49,6 +63,10 @@ router.post("/", upload.single("photo"), async (req, res) => {
       photoBuffer: req.file ? req.file.buffer : null,
       photoMimeType: req.file ? req.file.mimetype : null,
       sajuData,
+      partnerSajuData,
+      partnerBirthDate: partnerBirthDate || null,
+      partnerBirthTime: partnerBirthTime || null,
+      partnerGender: partnerGender || null,
       customerKey: customerKey || null,
       amount: product.price, // 서버가 신뢰하는 유일한 금액 소스
       // 비회원 세션 연결용 — 로그인 후 이관(migrate)에 사용

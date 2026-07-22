@@ -13,6 +13,9 @@ export default function InputForm() {
   const [birthDate, setBirthDate] = useState("");
   const [birthTime, setBirthTime] = useState("");
   const [gender, setGender] = useState("female");
+  const [partnerBirthDate, setPartnerBirthDate] = useState("");
+  const [partnerBirthTime, setPartnerBirthTime] = useState("");
+  const [partnerGender, setPartnerGender] = useState("female");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState(null);
 
@@ -42,6 +45,10 @@ export default function InputForm() {
       setError("생년월일을 입력해주세요.");
       return;
     }
+    if (product?.requiresPartner && !partnerBirthDate) {
+      setError("상대방 생년월일을 입력해주세요.");
+      return;
+    }
 
     setSubmitting(true);
 
@@ -53,6 +60,9 @@ export default function InputForm() {
       if (birthDate) formData.append("birthDate", birthDate);
       if (birthTime) formData.append("birthTime", birthTime);
       if (photo) formData.append("photo", photo);
+      if (partnerBirthDate) formData.append("partnerBirthDate", partnerBirthDate);
+      if (partnerBirthTime) formData.append("partnerBirthTime", partnerBirthTime);
+      if (product?.requiresPartner) formData.append("partnerGender", partnerGender);
 
       // 결제 대기 상태의 주문을 먼저 생성합니다. 결제가 확정되기 전까지는
       // AI 리포트를 생성하지 않습니다 (결제 없이 무료로 이용되는 것을 방지).
@@ -176,9 +186,56 @@ export default function InputForm() {
         </div>
 
         {product.requiresPartner && (
-          <p className="text-xs text-gray-500 bg-[#1a1220] p-3 rounded-lg border border-white/10">
-            TODO: 상대방 정보 입력 필드(사진/생년월일) 추가 예정
-          </p>
+          <div className="space-y-4 border border-white/10 rounded-xl p-4 bg-[#1a1220]">
+            <p className="text-sm font-semibold text-brand-400">상대방 정보</p>
+            <p className="text-xs text-gray-500 -mt-2">
+              상대방 사진은 동의 없이 올리는 문제가 있어 받지 않습니다. 생년월일·시간·성별만 입력해 주세요.
+            </p>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-sm font-medium mb-2">상대방 생년월일</label>
+                <input
+                  type="date"
+                  value={partnerBirthDate}
+                  onChange={(e) => setPartnerBirthDate(e.target.value)}
+                  className="w-full bg-[#120e1a] border border-white/15 rounded-lg px-3 py-2 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium mb-2">태어난 시간 (선택)</label>
+                <input
+                  type="time"
+                  value={partnerBirthTime}
+                  onChange={(e) => setPartnerBirthTime(e.target.value)}
+                  className="w-full bg-[#120e1a] border border-white/15 rounded-lg px-3 py-2 text-sm"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium mb-2">상대방 성별</label>
+              <div className="flex gap-2">
+                {[
+                  { value: "female", label: "여성" },
+                  { value: "male", label: "남성" }
+                ].map((g) => (
+                  <button
+                    type="button"
+                    key={g.value}
+                    onClick={() => setPartnerGender(g.value)}
+                    className={`flex-1 py-2 rounded-lg text-sm border ${
+                      partnerGender === g.value
+                        ? "bg-brand-500 border-brand-500"
+                        : "border-white/15 text-gray-300"
+                    }`}
+                  >
+                    {g.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
         )}
 
         {error && <p className="text-sm text-red-400">{error}</p>}
