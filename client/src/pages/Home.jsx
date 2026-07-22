@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import AdBanner from "../components/AdBanner.jsx";
+import ReviewSlider from "../components/ReviewSlider.jsx";
+import ActivityToast from "../components/ActivityToast.jsx";
 
 // 블러 처리된 샘플 결과 카드 (호기심 유발용)
 const PREVIEW_CARDS = [
@@ -116,6 +118,9 @@ export default function Home() {
         </div>
       </div>
 
+      {/* ── 사용자 후기 슬라이드 ── */}
+      <ReviewSlider />
+
       {/* ── 결과 미리보기 (호기심 유발) ── */}
       <div className="px-4 mt-6">
         <p className="text-xs text-gray-500 font-semibold mb-3">분석 결과 미리보기</p>
@@ -152,6 +157,9 @@ export default function Home() {
       <div className="px-4 mt-6 mb-2">
         <AdBanner />
       </div>
+
+      {/* ── 실시간 활동 토스트 (fixed, 바텀탭 위) ── */}
+      <ActivityToast />
     </div>
   );
 }
